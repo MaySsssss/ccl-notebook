@@ -148,6 +148,10 @@ textarea{min-height:240px;resize:vertical;line-height:1.5}
 .rbtn.on i{background:var(--on-r)!important}
 .rbtn[data-l="1"].on{background:var(--r1)}.rbtn[data-l="2"].on{background:var(--r2)}.rbtn[data-l="3"].on{background:var(--r3)}.rbtn[data-l="4"].on{background:var(--r4)}
 
+.typing{border-top:1px solid var(--line);padding:10px 18px 12px}
+.typing .trow{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:34px}
+.typing .tl{color:var(--muted);font-size:.9rem;font-weight:700}
+.typing textarea{margin-top:8px;min-height:88px;font-size:1.05rem;line-height:1.5;resize:vertical}
 .reading{background:var(--sheet);border-radius:20px;box-shadow:var(--shadow);padding:18px;display:grid;gap:12px}
 .reading .meta{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:.9rem}
 .reading .meta b{color:var(--ink)}
@@ -201,7 +205,7 @@ const LEVELS = [
 
 /* ---------- prefs (per device) ---------- */
 const PKEY = 'ccl-notebook-prefs';
-let prefs = {zhVoice:'', enVoice:'', rate:1, hideSource:false, autoNext:true};
+let prefs = {zhVoice:'', enVoice:'', rate:1, hideSource:false, autoNext:true, typeBox:true};
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(PKEY) || '{}')); } catch(e){}
 function savePrefs(){ try { localStorage.setItem(PKEY, JSON.stringify(prefs)); } catch(e){} }
 
@@ -528,7 +532,7 @@ function saveImport(asNew){
     const d = S.dialogs[existing];
     const keep = d.segs.length === p.segs.length;
     Object.assign(d, {title, domain:p.domain, source:p.source, briefing:p.briefing, segs:p.segs});
-    if (!keep){ d.ratings = {}; d.pos = 0; }
+    if (!keep){ d.ratings = {}; d.pos = 0; d.notes = {}; }
     touch(d); persist(existing);
     S.importText = ''; S.parsed = null; openDialog(existing);
     return;
@@ -691,7 +695,7 @@ function mergeRemote(json){
       if (changed){
         const keep = d.segs.length === c.segs.length;
         Object.assign(d, c);
-        if (!keep){ d.ratings = {}; d.pos = 0; r.reset++; }
+        if (!keep){ d.ratings = {}; d.pos = 0; d.notes = {}; r.reset++; }
         r.updated++;
       }
       if (changed || !d.fromFile){ d.fromFile = true; persist(id); }
@@ -711,7 +715,7 @@ function remoteSummary(r){
   let m = (r.added || r.updated)
     ? '已同步：' + [r.added ? '新增 ' + r.added + ' 篇' : '', r.updated ? '更新 ' + r.updated + ' 篇' : ''].filter(Boolean).join('，') + '。'
     : '已经是最新的，共 ' + (r.total - r.skipped) + ' 篇。';
-  if (r.reset) m += ' 其中 ' + r.reset + ' 篇段数变了，这几篇的熟悉度已重置。';
+  if (r.reset) m += ' 其中 ' + r.reset + ' 篇段数变了，这几篇的熟悉度和输入的译文已重置。';
   if (r.skipped) m += ' 有 ' + r.skipped + ' 篇格式不对，已跳过（每篇要有 segs 列表，每段要有 text）。';
   return m;
 }
@@ -921,6 +925,7 @@ function viewStudy(){
         ? `<div class="srctext" lang="${s.lang === 'zh' ? 'zh-CN' : 'en'}">${esc(s.text)}</div>`
         : `<button class="srctext hidden" data-act="show-src">原文已隐藏，先听。点这里显示</button>`}
     </div>
+    ${typingHTML(s)}
     <div class="ans" aria-live="polite" lang="${s.lang === 'zh' ? 'en' : 'zh-CN'}">${answerHTML(s)}</div>
     <div class="ansbar">${S.hint < 4
       ? `<button class="btn" data-act="hint">${S.hint === 0 ? '给点提示' : S.hint < 3 ? '再多一点' : '看完整答案'}<span class="counter" style="margin-left:6px;font-weight:400">${S.hint}/4</span></button>
@@ -937,6 +942,16 @@ function viewStudy(){
     <button class="btn" data-act="prev" ${k <= 0 ? 'disabled' : ''}>上一段</button>
     <button class="btn primary" data-act="next">${k >= list.length - 1 ? '完成' : '下一段'}</button></div></nav>`;
   return h;
+}
+function typingHTML(s){
+  const d = curDialog();
+  const v = (d && d.notes && d.notes[S.idx]) || '';
+  const open = prefs.typeBox !== false;
+  const lang = s.lang === 'zh' ? 'en' : 'zh-CN';   /* the answer is in the other language */
+  return `<div class="typing"><div class="trow">
+      <span class="tl">${open ? '我的译文' : (v ? '我的译文（已输入）' : '')}</span>
+      <button class="btn small ghost" data-act="toggle-type" aria-expanded="${open}">${open ? '收起输入框' : '✎ 打开输入框'}</button></div>
+    ${open ? `<textarea id="note" rows="3" lang="${lang}" spellcheck="false" autocomplete="off" placeholder="先自己打出译文，想不起来再点提示。">\n${esc(v)}</textarea>` : ''}</div>`;
 }
 function answerHTML(s){
   if (!s.ref) return '<span class="ph">这一段没有导入译文。</span>';
@@ -1060,6 +1075,11 @@ app.addEventListener('click', e => {
     case 'export': exportBackup(); break;
     case 'sync-file': S.remoteMsg = '正在读取…'; render(); syncRemote(true); break;
     case 'read-all': startReader(b.dataset.from === 'start'); break;
+    case 'toggle-type': {
+      prefs.typeBox = prefs.typeBox === false; savePrefs(); render();
+      const ta = document.getElementById('note'); if (ta) ta.focus();
+      break;
+    }
     case 'test-zh': speak('你好，感谢您百忙之中抽空见我。', 'zh', b); break;
     case 'test-en': speak('Hello, that’s totally fine. What can I do for you?', 'en', b); break;
   }
@@ -1067,6 +1087,14 @@ app.addEventListener('click', e => {
 app.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'imp-text') S.importText = t.value;
+  if (t.id === 'note'){
+    const d = curDialog();
+    if (d){
+      d.notes = d.notes || {};
+      if (t.value) d.notes[S.idx] = t.value; else delete d.notes[S.idx];
+      touch(d); persist(S.cur);
+    }
+  }
   if (t.dataset && t.dataset.pref === 'rate'){ prefs.rate = Number(t.value); savePrefs(); const rv = document.getElementById('rate-val'); if (rv) rv.textContent = prefs.rate.toFixed(1); }
 });
 app.addEventListener('change', e => {
