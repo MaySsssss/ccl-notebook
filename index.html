@@ -473,7 +473,12 @@ function sortedDialogs(){
   return Object.entries(S.dialogs).map(([id,d]) => Object.assign({id}, d))
     .sort((a,b) => String(b.updated||b.created||'').localeCompare(String(a.updated||a.created||'')));
 }
-function touch(d){ d.updated = d.psync = new Date().toISOString(); }
+/* psync only ever moves forward, even if another device's clock was ahead, so a fresh edit here always counts as the newest one */
+function touch(d){
+  const prev = tms(d.psync || d.updated);
+  d.updated = new Date().toISOString();
+  d.psync = new Date(Math.max(Date.now(), prev + 1)).toISOString();
+}
 /* The date a question "appeared": defaults to the day it was imported, can be changed per question. */
 function ymd(iso){
   const t = new Date(iso); if (isNaN(t)) return '';
@@ -484,7 +489,7 @@ function setAppeared(id, val){
   const d = S.dialogs[id]; if (!d) return;
   const v = /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : '';
   if (v && v !== (ymd(d.created) || ymd(d.updated))) d.appeared = v; else delete d.appeared;   /* same as default, or cleared: back to the import day */
-  d.psync = new Date().toISOString();
+  d.psync = new Date(Math.max(Date.now(), tms(pstamp(d)) + 1)).toISOString();
   persist(id); render();
 }
 
@@ -525,8 +530,8 @@ function step(dir){
 }
 function rate(l){
   const d = curDialog(); if (!d) return;
-  d.ratings = d.ratings || {};
-  d.ratings[S.idx] = l; touch(d); persist(S.cur);
+  d.ratings = d.ratings || {}; d.ratingsAt = d.ratingsAt || {};
+  d.ratings[S.idx] = l; d.ratingsAt[S.idx] = new Date().toISOString(); touch(d); persist(S.cur);
   if (prefs.autoNext){ render(); setTimeout(() => step(1), 280); }
   else render();
 }
@@ -548,7 +553,7 @@ function saveImport(asNew){
     const d = S.dialogs[existing];
     const keep = d.segs.length === p.segs.length;
     Object.assign(d, {title, domain:p.domain, source:p.source, briefing:p.briefing, segs:p.segs});
-    if (!keep){ d.ratings = {}; d.pos = 0; d.notes = {}; }
+    if (!keep){ d.ratings = {}; d.pos = 0; d.notes = {}; delete d.ratingsAt; delete d.notesAt; }
     touch(d); persist(existing);
     S.importText = ''; S.parsed = null; openDialog(existing);
     return;
@@ -713,7 +718,7 @@ function mergeRemote(json){
       if (changed){
         const keep = d.segs.length === c.segs.length;
         Object.assign(d, c);
-        if (!keep){ d.ratings = {}; d.pos = 0; d.notes = {}; r.reset++; }
+        if (!keep){ d.ratings = {}; d.pos = 0; d.notes = {}; delete d.ratingsAt; delete d.notesAt; r.reset++; }
         r.updated++;
       }
       if (changed || !d.fromFile){ d.fromFile = true; persist(id); }
@@ -809,9 +814,39 @@ function setGhAuto(on){
 function tms(s){ const t = Date.parse(s); return isNaN(t) ? 0 : t; }
 function pkey(d){ return d.source ? 'src:' + d.source : 'title:' + d.title; }
 function progEntry(d){
-  return {title:d.title, segs:d.segs.length, ratings:d.ratings || {}, pos:d.pos || 0,
-    completions:d.completions || [], notes:d.notes || {}, appeared:d.appeared || '',
+  return {title:d.title, segs:d.segs.length, ratings:d.ratings || {}, ratingsAt:d.ratingsAt || {}, pos:d.pos || 0,
+    completions:d.completions || [], notes:d.notes || {}, notesAt:d.notesAt || {}, appeared:d.appeared || '',
     updated:d.updated, psync:pstamp(d)};
+}
+function segFields(o){ return {notes:o.notes || {}, notesAt:o.notesAt || {}, ratings:o.ratings || {}, ratingsAt:o.ratingsAt || {}}; }
+function jstr(o){
+  return JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v))
+    ? Object.keys(v).sort().reduce((a, x) => (a[x] = v[x], a), {}) : v);
+}
+function segHas(v){ return v !== undefined && v !== null && v !== '' && v !== 0; }
+/* Merge one per-segment map (typed notes, or ratings) from this device and from GitHub.
+   Every segment carries its own edit time (la / ra), so the newer edit of THAT segment wins and
+   segments that exist on only one side are kept. A segment that is empty on one side only counts as
+   deleted if it was cleared there on purpose later than the other side's text (a recorded time);
+   a copy that is merely older, or has no record at all, can never wipe text. lf / rf = the whole
+   entry's time, used for older copies that have no per-segment times yet. */
+function mergeSegMap(lv, la, lf, rv, ra, rf){
+  lv = lv || {}; la = la || {}; rv = rv || {}; ra = ra || {};
+  const val = {}, at = {};
+  new Set([...Object.keys(lv), ...Object.keys(la), ...Object.keys(rv), ...Object.keys(ra)]).forEach(k => {
+    const lh = segHas(lv[k]), rh = segHas(rv[k]);
+    const lt = la[k] ? tms(la[k]) : (lh ? lf : 0);
+    const rt = ra[k] ? tms(ra[k]) : (rh ? rf : 0);
+    let useR;
+    if (lh && rh) useR = rt > lt || (rt === lt && String(rv[k]) > String(lv[k]));
+    else if (lh) useR = !!ra[k] && rt > lt;          /* cleared on the other side, later than this text */
+    else if (rh) useR = !(la[k] && lt > rt);         /* cleared here, later than the other side's text */
+    else useR = rt > lt;                              /* both empty: keep the newer "cleared" mark */
+    const v = useR ? rv[k] : lv[k], a = useR ? ra[k] : la[k];
+    if (segHas(v)) val[k] = v;
+    if (a) at[k] = a;
+  });
+  return {val, at};
 }
 function b64enc(str){
   const bytes = new TextEncoder().encode(str);
@@ -859,25 +894,40 @@ function mergeProgress(rd){
     if (removed.indexOf(key) >= 0) continue;
     const r = next[key];
     const lu = tms(pstamp(d)), ru = r ? tms(r.psync || r.updated) : 0;
-    if (lu > ru){ next[key] = progEntry(d); changed = true; }
-    else if (ru > lu){
-      if (!canApply || (typeof r.segs === 'number' && r.segs !== d.segs.length)) continue;
-      d.ratings = clone(r.ratings || {}); d.pos = Number(r.pos) || 0;
+    if (!r || (typeof r.segs === 'number' && r.segs !== d.segs.length)){
+      if (lu > ru){ next[key] = progEntry(d); changed = true; }   /* nothing to merge with: this device's copy goes up */
+      continue;
+    }
+    /* Typed notes and ratings are merged one segment at a time (never whole-entry), so an older or
+       clock-skewed copy on GitHub can't wipe what was just typed on this device. */
+    const nm = mergeSegMap(d.notes, d.notesAt, lu, r.notes, r.notesAt, ru);
+    const rm = mergeSegMap(d.ratings, d.ratingsAt, lu, r.ratings, r.ratingsAt, ru);
+    const seg = {notes:nm.val, notesAt:nm.at, ratings:rm.val, ratingsAt:rm.at};
+    if (lu > ru || jstr(segFields(r)) !== jstr(seg)){
+      next[key] = lu > ru ? Object.assign(progEntry(d), seg) : Object.assign({}, r, seg);
+      changed = true;
+    }
+    if (!canApply) continue;                          /* never change the screen under the user */
+    const remoteNewer = ru > lu, segChanged = jstr(segFields(d)) !== jstr(seg);
+    if (!remoteNewer && !segChanged) continue;
+    if (remoteNewer){                                 /* position, completions and date come from the newer side as a whole */
+      d.pos = Number(r.pos) || 0;
       d.completions = clone(Array.isArray(r.completions) ? r.completions : []);
-      d.notes = clone(r.notes || {});
       if (r.appeared) d.appeared = r.appeared; else delete d.appeared;
       if (r.updated) d.updated = r.updated;
       d.psync = r.psync || r.updated;
-      persist(id); applied++;
     }
+    Object.assign(d, clone(seg));
+    persist(id); applied++;
   }
-  return {next, applied, changed};
+  const top = Object.values(S.dialogs).reduce((m, d) => Math.max(m, tms(pstamp(d))), 0);   /* newest stamp this device holds */
+  return {next, applied, changed, top};
 }
 async function syncProgress(manual){
   if (!gh) return;
   if (ghBusy){ ghAgain = true; return; }
   ghBusy = true; clearTimeout(ghTimer); ghTimer = null; ghDirty = false;
-  let applied = 0, pushed = false, err = '', retry = false;
+  let applied = 0, pushed = false, err = '', retry = false, top = 0;
   const startedAt = new Date().toISOString();
   try {
     for (let attempt = 0; attempt < 3; attempt++){
@@ -897,7 +947,7 @@ async function syncProgress(manual){
       const rd = (remote && typeof remote.dialogs === 'object' && remote.dialogs) ? remote.dialogs : {};
       ghApplying = true;
       let m; try { m = mergeProgress(rd); } finally { ghApplying = false; }
-      applied += m.applied;
+      applied += m.applied; top = m.top;
       if (!m.changed) break;
       if (!sha && !Object.keys(m.next).length) break;
       const stamp = new Date().toISOString();
@@ -924,7 +974,7 @@ async function syncProgress(manual){
     if (pushed) bits.push('已上传最新进度');
     S.ghMsg = t + ' 已同步' + (bits.length ? '：' + bits.join('，') : '，已经是最新的') + '。';
     S.ghErr = '';
-    if (gh){ gh.lastSync = startedAt; try { localStorage.setItem(GH_KEY, JSON.stringify(gh)); } catch(e){} }
+    if (gh){ gh.lastSync = new Date(Math.max(Date.parse(startedAt), top)).toISOString(); try { localStorage.setItem(GH_KEY, JSON.stringify(gh)); } catch(e){} }
     if (manual) S.syncNote = S.ghMsg;
   } catch(e){
     err = (e && e.ghMsg) || '连不上 GitHub，请检查网络后再试。';
@@ -1326,8 +1376,9 @@ app.addEventListener('input', e => {
   if (t.id === 'note'){
     const d = curDialog();
     if (d){
-      d.notes = d.notes || {};
+      d.notes = d.notes || {}; d.notesAt = d.notesAt || {};
       if (t.value) d.notes[S.idx] = t.value; else delete d.notes[S.idx];
+      d.notesAt[S.idx] = new Date().toISOString();      /* when THIS segment's text was last edited (also when cleared) */
       touch(d); persist(S.cur);
     }
   }
