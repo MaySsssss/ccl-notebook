@@ -95,7 +95,7 @@ button{cursor:pointer}
 .field{display:grid;gap:6px;margin:14px 0}
 .field label{font-weight:700}
 .field .hint{color:var(--muted);font-size:.9rem}
-textarea,input[type=text],select{width:100%;border:1px solid var(--rule);background:var(--sheet);border-radius:12px;padding:12px}
+textarea,input[type=text],input[type=password],select{width:100%;border:1px solid var(--rule);background:var(--sheet);border-radius:12px;padding:12px}
 textarea{min-height:240px;resize:vertical;line-height:1.5}
 .preview{background:var(--sheet);border-radius:14px;border:1px solid var(--line);padding:14px 16px;margin:14px 0}
 .preview ol{margin:8px 0 0;padding-left:1.4em;max-height:260px;overflow:auto}
@@ -214,7 +214,7 @@ const S = {
   mode:'loading', dialogs:{}, meta:{}, view:'home',
   cur:null, idx:0, hint:0, filter:'all', showSrc:!prefs.hideSource, finish:false, plays:0,
   importText:'', parsed:null, parseErr:'', confirmDel:null, notice:'', syncErr:'', slow:false, stamped:false,
-  remoteMsg:'', syncNote:'', fileErr:'', readMsg:''
+  remoteMsg:'', syncNote:'', fileErr:'', readMsg:'', ghMsg:'', ghErr:'', ghRepo:'', ghToken:''
 };
 
 /* ---------- storage ---------- */
@@ -227,6 +227,7 @@ function localLoad(){ try { const j = JSON.parse(localStorage.getItem(LKEY) || '
 function localSave(){ try { localStorage.setItem(LKEY, JSON.stringify({dialogs:S.dialogs, meta:S.meta})); } catch(e){ S.syncErr = '这台设备的浏览器不允许保存数据。'; render(); } }
 
 function persist(key){
+  if (key !== 'meta' && key !== '_local') schedulePush();
   if (S.mode === 'local'){ clearTimeout(queues._local); queues._local = setTimeout(localSave, 300); return; }
   if (S.mode !== 'db') return;
   const q = queues[key] || (queues[key] = {timer:null, busy:false, again:false});
@@ -552,6 +553,8 @@ function findExisting(p){
   return null;
 }
 function deleteDialog(id){
+  const gone = S.dialogs[id];
+  if (gone && ghOn()){ S.meta.removed = (S.meta.removed || []).concat(pkey(gone)); persist('meta'); }
   delete S.dialogs[id];
   if (S.meta.lastId === id){ S.meta.lastId = ''; persist('meta'); }
   persist(id); S.confirmDel = null; render();
@@ -733,7 +736,8 @@ async function syncRemote(manual){
       catch(e){ bad = true; msg = 'dialogs.json 的格式不对，读不出来。请检查有没有多余或缺少的逗号、引号和括号。'; }
       if (!bad){
         try {
-          const r = mergeRemote(json);
+          ghApplying = true;
+          let r; try { r = mergeRemote(json); } finally { ghApplying = false; }
           changed = r.added + r.updated > 0;
           msg = remoteSummary(r);
           if (r.skipped) bad = true;
@@ -753,7 +757,182 @@ async function syncRemote(manual){
     if (S.view !== 'import') render();
   }
 }
-function startRemote(){ remoteReady = true; syncRemote(false); }
+function startRemote(){
+  remoteReady = true;
+  syncRemote(false).then(() => { if (ghOn()) syncProgress(false); });
+}
+
+/* ---------- progress sync via GitHub (your own repo; the token stays on this device) ---------- */
+/* progress.json holds ratings, position, completions and typed notes per dialog.
+   A dialog is matched across devices by its source link (or title), and whichever side
+   studied it most recently wins. The dialog text itself still comes from dialogs.json. */
+const GH_API = 'https://api.github.com';
+const GH_KEY = 'ccl-notebook-gh';
+const GH_FILE = 'progress.json';
+let gh = null;
+try { gh = JSON.parse(localStorage.getItem(GH_KEY) || 'null'); } catch(e){}
+if (!gh || !gh.repo || !gh.token) gh = null;
+let ghBusy = false, ghAgain = false, ghTimer = null, ghApplying = false;
+function ghOn(){ return !!gh; }
+function tms(s){ const t = Date.parse(s); return isNaN(t) ? 0 : t; }
+function pkey(d){ return d.source ? 'src:' + d.source : 'title:' + d.title; }
+function progEntry(d){
+  return {title:d.title, segs:d.segs.length, ratings:d.ratings || {}, pos:d.pos || 0,
+    completions:d.completions || [], notes:d.notes || {}, updated:d.updated};
+}
+function b64enc(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function b64dec(b64){
+  const bin = atob(b64.replace(/\s/g, ''));
+  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+}
+function ghFail(msg, retry){ const e = new Error(msg); e.ghMsg = msg; e.retry = !!retry; return e; }
+function ghHttp(status){
+  if (status === 401) return ghFail('令牌无效或已过期，请到 GitHub 重新生成一个，再在这里重新连接。');
+  if (status === 403) return ghFail('GitHub 拒绝了请求：令牌需要这个仓库的 Contents 读写权限，或者请求太频繁。');
+  if (status === 404) return ghFail('找不到仓库 ' + gh.repo + '，请检查仓库名，以及令牌能不能访问它。');
+  return ghFail('GitHub 返回了错误（' + status + '），稍后会再试。', true);
+}
+async function ghFetch(method, path, body){
+  const res = await fetch(GH_API + path, {
+    method, cache:'no-store',
+    headers: Object.assign({Accept:'application/vnd.github+json', Authorization:'Bearer ' + gh.token},
+      body ? {'Content-Type':'application/json'} : {}),
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let data = null;
+  try { data = await res.json(); } catch(e){}
+  return {status:res.status, data};
+}
+function schedulePush(){
+  if (!gh || ghApplying) return;
+  clearTimeout(ghTimer);
+  ghTimer = setTimeout(() => { ghTimer = null; syncProgress(false); }, 15000);
+}
+function mergeProgress(rd){
+  const next = Object.assign(Object.create(null), rd);   /* keeps entries for dialogs this device doesn't have */
+  const removed = (S.meta && S.meta.removed) || [];
+  const canApply = S.view !== 'study';
+  let applied = 0, changed = false;
+  removed.forEach(k => { if (k in next){ delete next[k]; changed = true; } });
+  for (const [id, d] of Object.entries(S.dialogs)){
+    const key = pkey(d);
+    if (removed.indexOf(key) >= 0) continue;
+    const r = next[key];
+    const lu = tms(d.updated), ru = r ? tms(r.updated) : 0;
+    if (lu > ru){ next[key] = progEntry(d); changed = true; }
+    else if (ru > lu){
+      if (!canApply || (typeof r.segs === 'number' && r.segs !== d.segs.length)) continue;
+      d.ratings = clone(r.ratings || {}); d.pos = Number(r.pos) || 0;
+      d.completions = clone(Array.isArray(r.completions) ? r.completions : []);
+      d.notes = clone(r.notes || {}); d.updated = r.updated;
+      persist(id); applied++;
+    }
+  }
+  return {next, applied, changed};
+}
+async function syncProgress(manual){
+  if (!gh) return;
+  if (ghBusy){ ghAgain = true; return; }
+  ghBusy = true; clearTimeout(ghTimer); ghTimer = null;
+  let applied = 0, pushed = false, err = '', retry = false;
+  try {
+    for (let attempt = 0; attempt < 3; attempt++){
+      const path = '/repos/' + gh.repo + '/contents/' + GH_FILE;
+      const got = await ghFetch('GET', path);
+      let remote = {}, sha = null;
+      if (got.status === 200 && got.data && got.data.encoding === 'base64' && typeof got.data.content === 'string'){
+        sha = got.data.sha;
+        try { remote = JSON.parse(b64dec(got.data.content)) || {}; }
+        catch(e){ throw ghFail('GitHub 上的 progress.json 读不出来，可能被改坏了。'); }
+      } else if (got.status === 404){
+        const rp = await ghFetch('GET', '/repos/' + gh.repo);
+        if (rp.status !== 200) throw ghHttp(rp.status);          /* repo not reachable */
+      } else if (got.status === 200){
+        throw ghFail('progress.json 太大，GitHub 没有直接返回内容。');
+      } else throw ghHttp(got.status);
+      const rd = (remote && typeof remote.dialogs === 'object' && remote.dialogs) ? remote.dialogs : {};
+      ghApplying = true;
+      let m; try { m = mergeProgress(rd); } finally { ghApplying = false; }
+      applied += m.applied;
+      if (!m.changed) break;
+      if (!sha && !Object.keys(m.next).length) break;
+      const stamp = new Date().toISOString();
+      const put = await ghFetch('PUT', path, {
+        message: 'sync progress ' + stamp.slice(0, 16).replace('T', ' '),
+        content: b64enc(JSON.stringify({app:'ccl-notebook-progress', version:1, updated:stamp, dialogs:m.next}, null, 1)),
+        sha: sha || undefined
+      });
+      if (put.status === 200 || put.status === 201){ pushed = true; break; }
+      if (put.status === 409 || put.status === 422){
+        if (attempt === 2) throw ghFail('同时有别的设备在写进度，这次没有成功，稍后会自动再试。', true);
+        continue;
+      }
+      throw ghHttp(put.status);
+    }
+    if (S.meta.removed && S.meta.removed.length){ S.meta.removed = []; persist('meta'); }
+    if (applied && S.view !== 'study'){
+      const best = Object.entries(S.dialogs).sort((a, b) => tms(b[1].updated) - tms(a[1].updated))[0];
+      if (best){ S.meta.lastId = best[0]; persist('meta'); }
+    }
+    const t = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    const bits = [];
+    if (applied) bits.push('取回了 ' + applied + ' 篇的进度');
+    if (pushed) bits.push('已上传最新进度');
+    S.ghMsg = t + ' 已同步' + (bits.length ? '：' + bits.join('，') : '，已经是最新的') + '。';
+    S.ghErr = '';
+  } catch(e){
+    err = (e && e.ghMsg) || '连不上 GitHub，请检查网络后再试。';
+    retry = e && e.ghMsg ? !!e.retry : true;
+    S.ghErr = err; S.ghMsg = err;
+  }
+  ghBusy = false;
+  if (retry && err){ ghTimer = setTimeout(() => { ghTimer = null; syncProgress(false); }, 60000); }
+  if ((manual || applied || err) && S.view !== 'import' && S.view !== 'study') render();
+  if (ghAgain){ ghAgain = false; setTimeout(() => syncProgress(false), 500); }
+}
+async function saveGh(){
+  const repo = (S.ghRepo || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
+  const token = (S.ghToken || '').trim();
+  S.ghRepo = repo;
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)){ S.ghMsg = '仓库名的格式是“用户名/仓库名”。'; render(); return; }
+  if (!token){ S.ghMsg = '请先粘贴令牌。'; render(); return; }
+  S.ghMsg = '正在连接…'; render();
+  const prev = gh;
+  gh = {repo, token};
+  let r;
+  try { r = await ghFetch('GET', '/repos/' + repo); }
+  catch(e){ gh = prev; S.ghMsg = '连不上 GitHub，请检查网络后再试。'; render(); return; }
+  if (r.status !== 200){
+    gh = prev;
+    S.ghMsg = r.status === 401 ? '令牌无效或已过期。' : r.status === 404 ? '找不到这个仓库，或者令牌没有访问它的权限。' : '连接失败（错误 ' + r.status + '）。';
+    render(); return;
+  }
+  gh = {repo, token, pub: !!(r.data && r.data.private === false)};
+  try { localStorage.setItem(GH_KEY, JSON.stringify(gh)); }
+  catch(e){ gh = prev; S.ghMsg = '这台设备的浏览器不允许保存令牌。'; render(); return; }
+  S.ghToken = ''; S.ghMsg = '已连接，正在同步…'; render();
+  syncProgress(true);
+}
+function ghSettingsHTML(){
+  let h = `<div class="f"><label>进度同步（GitHub）</label>
+    <span class="hint">把熟悉度、学习位置、学完次数和你打的译文，自动保存到你自己仓库里的 progress.json，手机和电脑共用。建议用私有仓库。令牌只保存在这台设备的浏览器里。</span>`;
+  if (gh){
+    h += `<span class="hint">已连接：${esc(gh.repo)}</span>`;
+    if (gh.pub) h += `<span class="hint" style="color:var(--margin)">这个仓库是公开的，进度和你打的译文任何人都能看到。</span>`;
+    h += `<div class="row"><button class="btn small" data-act="gh-sync">立即同步</button><button class="btn small ghost" data-act="gh-off">断开</button></div>`;
+  } else {
+    h += `<input type="text" id="gh-repo" placeholder="用户名/仓库名" value="${esc(S.ghRepo)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="仓库名">
+      <input type="password" id="gh-token" placeholder="粘贴 GitHub 令牌" value="${esc(S.ghToken)}" autocomplete="off" aria-label="GitHub 令牌">
+      <div class="row"><button class="btn small" data-act="gh-save">保存并连接</button></div>`;
+  }
+  if (S.ghMsg) h += `<span class="hint">${esc(S.ghMsg)}</span>`;
+  return h + '</div>';
+}
 
 /* ---------- backup ---------- */
 function backupName(){
@@ -809,6 +988,7 @@ function noticeHTML(){
   if (S.slow) h += `<p class="notice">暂时连不上云端，显示的进度可能不是最新的。</p>`;
   if (S.syncErr) h += `<p class="notice syncerr">${esc(S.syncErr)}</p>`;
   if (S.fileErr) h += `<p class="notice syncerr">${esc(S.fileErr)}</p>`;
+  if (S.ghErr) h += `<p class="notice syncerr">进度没能同步到 GitHub：${esc(S.ghErr)}</p>`;
   if (S.syncNote) h += `<p class="notice">${esc(S.syncNote)}</p>`;
   return h;
 }
@@ -1009,6 +1189,7 @@ function viewSettings(){
       <span class="hint">打开页面时会读取放在一起的 dialogs.json：新的对话自动加进题库，已有的对话只更新文字，你的熟悉度和进度不会动。</span>
       <div class="row"><button class="btn small" data-act="sync-file">立即同步</button></div>
       ${S.remoteMsg ? `<span class="hint">${esc(S.remoteMsg)}</span>` : ''}</div>
+    ${ghSettingsHTML()}
     <div class="f"><label>备份</label>
       <span class="hint">导出的备份文件包含所有对话、熟悉度和学完次数，可以在另一个版本里导入。同一篇对话会被备份里的版本覆盖。</span>
       <div class="row">${(S.mode === 'local' || dlCap) ? '<button class="btn small" data-act="export">导出备份</button>' : ''}
@@ -1036,7 +1217,7 @@ app.addEventListener('click', e => {
   if (reader.on && act !== 'read-all') stopReader();
   const d = curDialog();
   switch (act){
-    case 'home': S.view = 'home'; S.confirmDel = null; if (synth) synth.cancel(); render(); window.scrollTo(0,0); break;
+    case 'home': S.view = 'home'; S.confirmDel = null; if (synth) synth.cancel(); render(); window.scrollTo(0,0); if (ghTimer) syncProgress(false); break;
     case 'settings': S.view = 'settings'; S.backupMsg = ''; render(); break;
     case 'import': S.view = 'import'; S.parseErr = ''; render(); break;
     case 'open': openDialog(b.dataset.id); break;
@@ -1074,6 +1255,13 @@ app.addEventListener('click', e => {
     case 'restart-weak': if (d){ openDialog(S.cur, {fromStart:true, filter:'weak'}); } break;
     case 'export': exportBackup(); break;
     case 'sync-file': S.remoteMsg = '正在读取…'; render(); syncRemote(true); break;
+    case 'gh-save': saveGh(); break;
+    case 'gh-sync': S.ghMsg = '正在同步…'; render(); syncProgress(true); break;
+    case 'gh-off':
+      gh = null; clearTimeout(ghTimer); ghTimer = null; S.ghErr = '';
+      try { localStorage.removeItem(GH_KEY); } catch(e){}
+      S.ghMsg = '已断开。这台设备上的进度还在，GitHub 上的 progress.json 也没有动。';
+      render(); break;
     case 'read-all': startReader(b.dataset.from === 'start'); break;
     case 'toggle-type': {
       prefs.typeBox = prefs.typeBox === false; savePrefs(); render();
@@ -1087,6 +1275,8 @@ app.addEventListener('click', e => {
 app.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'imp-text') S.importText = t.value;
+  if (t.id === 'gh-repo') S.ghRepo = t.value;
+  if (t.id === 'gh-token') S.ghToken = t.value;
   if (t.id === 'note'){
     const d = curDialog();
     if (d){
@@ -1122,8 +1312,9 @@ document.addEventListener('keydown', e => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !remoteReady || S.view !== 'home') return;
-  if (Date.now() - remoteAt > 60000) syncRemote(false);
+  if (document.hidden){ if (ghTimer) syncProgress(false); return; }   /* leaving: push pending progress now */
+  if (!remoteReady || S.view !== 'home') return;
+  if (Date.now() - remoteAt > 60000) syncRemote(false).then(() => { if (ghOn()) syncProgress(false); });
 });
 
 init();
