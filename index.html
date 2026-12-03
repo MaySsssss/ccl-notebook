@@ -148,6 +148,8 @@ textarea{min-height:240px;resize:vertical;line-height:1.5}
 .rbtn.on i{background:var(--on-r)!important}
 .rbtn[data-l="1"].on{background:var(--r1)}.rbtn[data-l="2"].on{background:var(--r2)}.rbtn[data-l="3"].on{background:var(--r3)}.rbtn[data-l="4"].on{background:var(--r4)}
 
+.dateline{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.85rem;margin-right:auto}
+.dateline input{width:auto;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);border-radius:8px;padding:4px 8px;font:inherit;font-size:.85rem;min-height:34px}
 .typing{border-top:1px solid var(--line);padding:10px 18px 12px}
 .typing .trow{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:34px}
 .typing .tl{color:var(--muted);font-size:.9rem;font-weight:700}
@@ -471,7 +473,20 @@ function sortedDialogs(){
   return Object.entries(S.dialogs).map(([id,d]) => Object.assign({id}, d))
     .sort((a,b) => String(b.updated||b.created||'').localeCompare(String(a.updated||a.created||'')));
 }
-function touch(d){ d.updated = new Date().toISOString(); }
+function touch(d){ d.updated = d.psync = new Date().toISOString(); }
+/* The date a question "appeared": defaults to the day it was imported, can be changed per question. */
+function ymd(iso){
+  const t = new Date(iso); if (isNaN(t)) return '';
+  return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+}
+function appearedOf(d){ return d.appeared || ymd(d.created) || ymd(d.updated) || ''; }
+function setAppeared(id, val){
+  const d = S.dialogs[id]; if (!d) return;
+  const v = /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : '';
+  if (v && v !== (ymd(d.created) || ymd(d.updated))) d.appeared = v; else delete d.appeared;   /* same as default, or cleared: back to the import day */
+  d.psync = new Date().toISOString();
+  persist(id); render();
+}
 
 /* ---------- actions ---------- */
 function openDialog(id, opts){
@@ -759,7 +774,7 @@ async function syncRemote(manual){
 }
 function startRemote(){
   remoteReady = true;
-  syncRemote(false).then(() => { if (ghOn()) syncProgress(false); });
+  syncRemote(false).then(() => { if (ghAuto()) syncProgress(false); });
 }
 
 /* ---------- progress sync via GitHub (your own repo; the token stays on this device) ---------- */
@@ -772,13 +787,31 @@ const GH_FILE = 'progress.json';
 let gh = null;
 try { gh = JSON.parse(localStorage.getItem(GH_KEY) || 'null'); } catch(e){}
 if (!gh || !gh.repo || !gh.token) gh = null;
-let ghBusy = false, ghAgain = false, ghTimer = null, ghApplying = false;
+let ghBusy = false, ghAgain = false, ghTimer = null, ghApplying = false, ghDirty = false;
 function ghOn(){ return !!gh; }
+function ghAuto(){ return !!gh && gh.auto !== false; }   /* automatic unless switched off on this device */
+function pstamp(d){ return d.psync || d.updated; }
+/* anything changed on this device since the last successful sync (survives a page reload) */
+function ghIsDirty(){
+  if (!gh) return false;
+  if (ghDirty || (S.meta.removed && S.meta.removed.length)) return true;
+  const last = tms(gh.lastSync);
+  return Object.values(S.dialogs).some(d => tms(pstamp(d)) > last);
+}
+function setGhAuto(on){
+  if (!gh) return;
+  gh.auto = !!on;
+  try { localStorage.setItem(GH_KEY, JSON.stringify(gh)); } catch(e){}
+  if (!on){ clearTimeout(ghTimer); ghTimer = null; }
+  else if (ghIsDirty()) syncProgress(false);
+  render();
+}
 function tms(s){ const t = Date.parse(s); return isNaN(t) ? 0 : t; }
 function pkey(d){ return d.source ? 'src:' + d.source : 'title:' + d.title; }
 function progEntry(d){
   return {title:d.title, segs:d.segs.length, ratings:d.ratings || {}, pos:d.pos || 0,
-    completions:d.completions || [], notes:d.notes || {}, updated:d.updated};
+    completions:d.completions || [], notes:d.notes || {}, appeared:d.appeared || '',
+    updated:d.updated, psync:pstamp(d)};
 }
 function b64enc(str){
   const bytes = new TextEncoder().encode(str);
@@ -810,6 +843,8 @@ async function ghFetch(method, path, body){
 }
 function schedulePush(){
   if (!gh || ghApplying) return;
+  ghDirty = true;
+  if (!ghAuto()) return;                       /* manual mode: wait for the user to press sync */
   clearTimeout(ghTimer);
   ghTimer = setTimeout(() => { ghTimer = null; syncProgress(false); }, 15000);
 }
@@ -823,13 +858,16 @@ function mergeProgress(rd){
     const key = pkey(d);
     if (removed.indexOf(key) >= 0) continue;
     const r = next[key];
-    const lu = tms(d.updated), ru = r ? tms(r.updated) : 0;
+    const lu = tms(pstamp(d)), ru = r ? tms(r.psync || r.updated) : 0;
     if (lu > ru){ next[key] = progEntry(d); changed = true; }
     else if (ru > lu){
       if (!canApply || (typeof r.segs === 'number' && r.segs !== d.segs.length)) continue;
       d.ratings = clone(r.ratings || {}); d.pos = Number(r.pos) || 0;
       d.completions = clone(Array.isArray(r.completions) ? r.completions : []);
-      d.notes = clone(r.notes || {}); d.updated = r.updated;
+      d.notes = clone(r.notes || {});
+      if (r.appeared) d.appeared = r.appeared; else delete d.appeared;
+      if (r.updated) d.updated = r.updated;
+      d.psync = r.psync || r.updated;
       persist(id); applied++;
     }
   }
@@ -838,8 +876,9 @@ function mergeProgress(rd){
 async function syncProgress(manual){
   if (!gh) return;
   if (ghBusy){ ghAgain = true; return; }
-  ghBusy = true; clearTimeout(ghTimer); ghTimer = null;
+  ghBusy = true; clearTimeout(ghTimer); ghTimer = null; ghDirty = false;
   let applied = 0, pushed = false, err = '', retry = false;
+  const startedAt = new Date().toISOString();
   try {
     for (let attempt = 0; attempt < 3; attempt++){
       const path = '/repos/' + gh.repo + '/contents/' + GH_FILE;
@@ -885,13 +924,15 @@ async function syncProgress(manual){
     if (pushed) bits.push('已上传最新进度');
     S.ghMsg = t + ' 已同步' + (bits.length ? '：' + bits.join('，') : '，已经是最新的') + '。';
     S.ghErr = '';
+    if (gh){ gh.lastSync = startedAt; try { localStorage.setItem(GH_KEY, JSON.stringify(gh)); } catch(e){} }
+    if (manual) S.syncNote = S.ghMsg;
   } catch(e){
     err = (e && e.ghMsg) || '连不上 GitHub，请检查网络后再试。';
     retry = e && e.ghMsg ? !!e.retry : true;
-    S.ghErr = err; S.ghMsg = err;
+    S.ghErr = err; S.ghMsg = err; ghDirty = true;
   }
   ghBusy = false;
-  if (retry && err){ ghTimer = setTimeout(() => { ghTimer = null; syncProgress(false); }, 60000); }
+  if (retry && err && ghAuto()){ ghTimer = setTimeout(() => { ghTimer = null; syncProgress(false); }, 60000); }
   if ((manual || applied || err) && S.view !== 'import' && S.view !== 'study') render();
   if (ghAgain){ ghAgain = false; setTimeout(() => syncProgress(false), 500); }
 }
@@ -924,6 +965,10 @@ function ghSettingsHTML(){
   if (gh){
     h += `<span class="hint">已连接：${esc(gh.repo)}</span>`;
     if (gh.pub) h += `<span class="hint" style="color:var(--margin)">这个仓库是公开的，进度和你打的译文任何人都能看到。</span>`;
+    h += `<label class="check"><input type="checkbox" id="gh-auto"${ghAuto() ? ' checked' : ''}>自动同步</label>
+      <span class="hint">${ghAuto()
+        ? '学习时，改动后约 15 秒自动上传；离开页面或回到题库时也会上传；打开页面时自动取回。'
+        : '已关闭：只有你点“立即同步”（这里，或题库页的“同步进度”）才会上传和取回。' + (ghIsDirty() ? '现在有改动还没上传。' : '')}</span>`;
     h += `<div class="row"><button class="btn small" data-act="gh-sync">立即同步</button><button class="btn small ghost" data-act="gh-off">断开</button></div>`;
   } else {
     h += `<input type="text" id="gh-repo" placeholder="用户名/仓库名" value="${esc(S.ghRepo)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="仓库名">
@@ -1020,7 +1065,7 @@ function viewHome(){
   }
   h += `<div class="row" style="justify-content:space-between;margin-top:18px">
       <span class="summary" style="margin:0">共 ${list.length} 篇，累计学完 ${totalDone} 遍</span>
-      <button class="btn" data-act="import">导入对话</button></div>`;
+      <span class="row" style="gap:8px">${ghOn() && !ghAuto() ? `<button class="btn" data-act="gh-sync-home">同步进度${ghIsDirty() ? ' ●' : ''}</button>` : ''}<button class="btn" data-act="import">导入对话</button></span></div>`;
   h += '<ul class="list" style="margin-top:12px">';
   for (const d of list){
     const c = ratingCounts(d);
@@ -1031,7 +1076,7 @@ function viewHome(){
         <span class="facts"><span>学完 ${done} 遍</span><span>${d.segs.length} 段</span><span>熟练 ${c[4]}，不熟 ${c[1]+c[2]}</span>${d.updated ? `<span>${fmtDate(d.updated)}学过</span>` : ''}</span>
         ${barHTML(d)}
       </button>
-      <div class="tools">${S.confirmDel === d.id
+      <div class="tools"><label class="dateline">出现时间<input type="date" value="${esc(appearedOf(d))}" data-appeared="${esc(d.id)}" aria-label="出现时间"></label>${S.confirmDel === d.id
         ? `<span class="counter" style="white-space:normal;text-align:right;font-size:.85rem">${d.fromFile ? '删除后进度会清空。它还在 dialogs.json 里，下次打开页面会再出现。' : '删除后进度也会清空'}</span><button class="btn small ghost" data-act="cancel-del">取消</button><button class="btn small danger" data-act="del" data-id="${esc(d.id)}">确认删除</button>`
         : `<button class="btn small ghost" data-act="ask-del" data-id="${esc(d.id)}">删除</button>`}</div>
     </li>`;
@@ -1257,6 +1302,7 @@ app.addEventListener('click', e => {
     case 'sync-file': S.remoteMsg = '正在读取…'; render(); syncRemote(true); break;
     case 'gh-save': saveGh(); break;
     case 'gh-sync': S.ghMsg = '正在同步…'; render(); syncProgress(true); break;
+    case 'gh-sync-home': S.syncNote = '正在同步进度…'; render(); syncProgress(true); break;
     case 'gh-off':
       gh = null; clearTimeout(ghTimer); ghTimer = null; S.ghErr = '';
       try { localStorage.removeItem(GH_KEY); } catch(e){}
@@ -1290,6 +1336,8 @@ app.addEventListener('input', e => {
 app.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'backup-file'){ importBackup(t.files && t.files[0]); t.value = ''; return; }
+  if (t.id === 'gh-auto'){ setGhAuto(t.checked); return; }
+  if (t.dataset && t.dataset.appeared){ setAppeared(t.dataset.appeared, t.value); return; }
   const k = t.dataset && t.dataset.pref; if (!k) return;
   if (t.type === 'checkbox') prefs[k] = t.checked;
   else if (k !== 'rate') prefs[k] = t.value;
@@ -1314,7 +1362,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden){ if (ghTimer) syncProgress(false); return; }   /* leaving: push pending progress now */
   if (!remoteReady || S.view !== 'home') return;
-  if (Date.now() - remoteAt > 60000) syncRemote(false).then(() => { if (ghOn()) syncProgress(false); });
+  if (Date.now() - remoteAt > 60000) syncRemote(false).then(() => { if (ghAuto()) syncProgress(false); });
 });
 
 init();
