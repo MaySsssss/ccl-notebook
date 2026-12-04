@@ -216,7 +216,7 @@ const S = {
   mode:'loading', dialogs:{}, meta:{}, view:'home',
   cur:null, idx:0, hint:0, filter:'all', showSrc:!prefs.hideSource, finish:false, plays:0,
   importText:'', parsed:null, parseErr:'', confirmDel:null, notice:'', syncErr:'', slow:false, stamped:false,
-  remoteMsg:'', syncNote:'', fileErr:'', readMsg:'', ghMsg:'', ghErr:'', ghRepo:'', ghToken:''
+  remoteMsg:'', syncNote:'', fileErr:'', readMsg:'', ghMsg:'', ghErr:'', ghRepo:'', ghToken:'', draft:''
 };
 
 /* ---------- storage ---------- */
@@ -225,7 +225,9 @@ let dlCap = null;
 const LKEY = 'ccl-notebook-v1';
 const queues = {};
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
-function localLoad(){ try { const j = JSON.parse(localStorage.getItem(LKEY) || 'null'); if (j){ S.dialogs = j.dialogs || {}; S.meta = j.meta || {}; } } catch(e){} }
+/* typed practice text used to be saved with each dialog; it isn't any more, so clear out what older versions stored */
+function dropNotes(ds){ Object.values(ds || {}).forEach(d => { if (d){ delete d.notes; delete d.notesAt; } }); }
+function localLoad(){ try { const j = JSON.parse(localStorage.getItem(LKEY) || 'null'); if (j){ S.dialogs = j.dialogs || {}; S.meta = j.meta || {}; dropNotes(S.dialogs); } } catch(e){} }
 function localSave(){ try { localStorage.setItem(LKEY, JSON.stringify({dialogs:S.dialogs, meta:S.meta})); } catch(e){ S.syncErr = '这台设备的浏览器不允许保存数据。'; render(); } }
 
 function persist(key){
@@ -273,7 +275,7 @@ function subscribe(){
       else if (S.dialogs[k]) dialogs[k] = S.dialogs[k];
       else delete dialogs[k];
     });
-    S.dialogs = dialogs; S.meta = meta;
+    dropNotes(dialogs); S.dialogs = dialogs; S.meta = meta;
     if (!snap.metadata.fromCache){ clearTimeout(timer); S.slow = false; }
     if (first || S.mode === 'loading'){ first = false; S.mode = 'db'; }
     if (S.cur && !S.dialogs[S.cur]){ S.cur = null; S.view = 'home'; }
@@ -505,7 +507,8 @@ function openDialog(id, opts){
   S.meta.lastId = id; persist('meta');
   render(); window.scrollTo(0,0);
 }
-function resetSeg(){ S.hint = 0; S.showSrc = !prefs.hideSource; S.plays = 0; if (synth){ synth.cancel(); } speaking = false; }
+/* Called whenever the question changes. The typing box is only a place to practise typing, so its text is dropped here. */
+function resetSeg(){ S.draft = ''; S.hint = 0; S.showSrc = !prefs.hideSource; S.plays = 0; if (synth){ synth.cancel(); } speaking = false; }
 function goTo(i){
   const d = curDialog(); if (!d) return;
   S.idx = Math.max(0, Math.min(i, d.segs.length - 1)); S.finish = false;
@@ -553,7 +556,7 @@ function saveImport(asNew){
     const d = S.dialogs[existing];
     const keep = d.segs.length === p.segs.length;
     Object.assign(d, {title, domain:p.domain, source:p.source, briefing:p.briefing, segs:p.segs});
-    if (!keep){ d.ratings = {}; d.pos = 0; d.notes = {}; delete d.ratingsAt; delete d.notesAt; }
+    if (!keep){ d.ratings = {}; d.pos = 0; delete d.ratingsAt; }
     touch(d); persist(existing);
     S.importText = ''; S.parsed = null; openDialog(existing);
     return;
@@ -625,7 +628,7 @@ async function startReader(fromStart){
   const tok = ++reader.tok;
   const alive = () => reader.on && reader.tok === tok;
   reader.on = true; reader.i = -1; reader.part = '';
-  S.finish = false; S.readMsg = ''; S.idx = list[from];
+  S.finish = false; S.readMsg = ''; S.idx = list[from]; S.draft = '';
   synth.cancel(); speaking = false;
   render(); window.scrollTo(0,0);
   await sleep(150);
@@ -638,7 +641,7 @@ async function startReader(fromStart){
   for (let k = from; k < list.length; k++){
     const i = list[k], s = d.segs[i];
     if (!s) break;
-    reader.i = i; S.idx = i;
+    reader.i = i; S.idx = i; S.draft = '';
     reader.part = 'src'; render();
     await sayText(s.text, s.lang, tok); if (!alive()) return;
     if (s.ref){
@@ -649,7 +652,7 @@ async function startReader(fromStart){
     await sleep(1000); if (!alive()) return;
   }
   reader.on = false; reader.part = '';
-  S.idx = list[0]; S.readMsg = '整篇朗读完毕。';
+  S.idx = list[0]; S.draft = ''; S.readMsg = '整篇朗读完毕。';
   render();
 }
 function readBtnHTML(list){
@@ -718,7 +721,7 @@ function mergeRemote(json){
       if (changed){
         const keep = d.segs.length === c.segs.length;
         Object.assign(d, c);
-        if (!keep){ d.ratings = {}; d.pos = 0; d.notes = {}; delete d.ratingsAt; delete d.notesAt; r.reset++; }
+        if (!keep){ d.ratings = {}; d.pos = 0; delete d.ratingsAt; r.reset++; }
         r.updated++;
       }
       if (changed || !d.fromFile){ d.fromFile = true; persist(id); }
@@ -738,7 +741,7 @@ function remoteSummary(r){
   let m = (r.added || r.updated)
     ? '已同步：' + [r.added ? '新增 ' + r.added + ' 篇' : '', r.updated ? '更新 ' + r.updated + ' 篇' : ''].filter(Boolean).join('，') + '。'
     : '已经是最新的，共 ' + (r.total - r.skipped) + ' 篇。';
-  if (r.reset) m += ' 其中 ' + r.reset + ' 篇段数变了，这几篇的熟悉度和输入的译文已重置。';
+  if (r.reset) m += ' 其中 ' + r.reset + ' 篇段数变了，这几篇的熟悉度已重置。';
   if (r.skipped) m += ' 有 ' + r.skipped + ' 篇格式不对，已跳过（每篇要有 segs 列表，每段要有 text）。';
   return m;
 }
@@ -783,7 +786,7 @@ function startRemote(){
 }
 
 /* ---------- progress sync via GitHub (your own repo; the token stays on this device) ---------- */
-/* progress.json holds ratings, position, completions and typed notes per dialog.
+/* progress.json holds ratings, position and completions per dialog (typed practice text is never stored).
    A dialog is matched across devices by its source link (or title), and whichever side
    studied it most recently wins. The dialog text itself still comes from dialogs.json. */
 const GH_API = 'https://api.github.com';
@@ -815,16 +818,16 @@ function tms(s){ const t = Date.parse(s); return isNaN(t) ? 0 : t; }
 function pkey(d){ return d.source ? 'src:' + d.source : 'title:' + d.title; }
 function progEntry(d){
   return {title:d.title, segs:d.segs.length, ratings:d.ratings || {}, ratingsAt:d.ratingsAt || {}, pos:d.pos || 0,
-    completions:d.completions || [], notes:d.notes || {}, notesAt:d.notesAt || {}, appeared:d.appeared || '',
+    completions:d.completions || [], appeared:d.appeared || '',
     updated:d.updated, psync:pstamp(d)};
 }
-function segFields(o){ return {notes:o.notes || {}, notesAt:o.notesAt || {}, ratings:o.ratings || {}, ratingsAt:o.ratingsAt || {}}; }
+function segFields(o){ return {ratings:o.ratings || {}, ratingsAt:o.ratingsAt || {}}; }
 function jstr(o){
   return JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v))
     ? Object.keys(v).sort().reduce((a, x) => (a[x] = v[x], a), {}) : v);
 }
 function segHas(v){ return v !== undefined && v !== null && v !== '' && v !== 0; }
-/* Merge one per-segment map (typed notes, or ratings) from this device and from GitHub.
+/* Merge one per-segment map (the ratings) from this device and from GitHub.
    Every segment carries its own edit time (la / ra), so the newer edit of THAT segment wins and
    segments that exist on only one side are kept. A segment that is empty on one side only counts as
    deleted if it was cleared there on purpose later than the other side's text (a recorded time);
@@ -898,13 +901,15 @@ function mergeProgress(rd){
       if (lu > ru){ next[key] = progEntry(d); changed = true; }   /* nothing to merge with: this device's copy goes up */
       continue;
     }
-    /* Typed notes and ratings are merged one segment at a time (never whole-entry), so an older or
-       clock-skewed copy on GitHub can't wipe what was just typed on this device. */
-    const nm = mergeSegMap(d.notes, d.notesAt, lu, r.notes, r.notesAt, ru);
+    /* Ratings are merged one segment at a time (never whole-entry), so an older or clock-skewed
+       copy on GitHub can't wipe a rating just given on this device. */
     const rm = mergeSegMap(d.ratings, d.ratingsAt, lu, r.ratings, r.ratingsAt, ru);
-    const seg = {notes:nm.val, notesAt:nm.at, ratings:rm.val, ratingsAt:rm.at};
-    if (lu > ru || jstr(segFields(r)) !== jstr(seg)){
-      next[key] = lu > ru ? Object.assign(progEntry(d), seg) : Object.assign({}, r, seg);
+    const seg = {ratings:rm.val, ratingsAt:rm.at};
+    const oldNotes = 'notes' in r || 'notesAt' in r;   /* typed text is no longer stored anywhere: drop it from older copies */
+    if (lu > ru || oldNotes || jstr(segFields(r)) !== jstr(seg)){
+      const ent = lu > ru ? Object.assign(progEntry(d), seg) : Object.assign({}, r, seg);
+      delete ent.notes; delete ent.notesAt;
+      next[key] = ent;
       changed = true;
     }
     if (!canApply) continue;                          /* never change the screen under the user */
@@ -1011,10 +1016,10 @@ async function saveGh(){
 }
 function ghSettingsHTML(){
   let h = `<div class="f"><label>进度同步（GitHub）</label>
-    <span class="hint">把熟悉度、学习位置、学完次数和你打的译文，自动保存到你自己仓库里的 progress.json，手机和电脑共用。建议用私有仓库。令牌只保存在这台设备的浏览器里。</span>`;
+    <span class="hint">把熟悉度、学习位置和学完次数，自动保存到你自己仓库里的 progress.json，手机和电脑共用。建议用私有仓库。令牌只保存在这台设备的浏览器里。</span>`;
   if (gh){
     h += `<span class="hint">已连接：${esc(gh.repo)}</span>`;
-    if (gh.pub) h += `<span class="hint" style="color:var(--margin)">这个仓库是公开的，进度和你打的译文任何人都能看到。</span>`;
+    if (gh.pub) h += `<span class="hint" style="color:var(--margin)">这个仓库是公开的，你的学习进度任何人都能看到。</span>`;
     h += `<label class="check"><input type="checkbox" id="gh-auto"${ghAuto() ? ' checked' : ''}>自动同步</label>
       <span class="hint">${ghAuto()
         ? '学习时，改动后约 15 秒自动上传；离开页面或回到题库时也会上传；打开页面时自动取回。'
@@ -1062,6 +1067,7 @@ function importBackup(file){
       let n = 0;
       for (const [id, d] of Object.entries(j.dialogs)){
         if (!d || !Array.isArray(d.segs)) continue;
+        delete d.notes; delete d.notesAt;
         S.dialogs[id] = d; persist(id); n++;
       }
       if (j.meta && j.meta.lastId && S.dialogs[j.meta.lastId]){ S.meta.lastId = j.meta.lastId; persist('meta'); }
@@ -1220,11 +1226,11 @@ function viewStudy(){
 }
 function typingHTML(s){
   const d = curDialog();
-  const v = (d && d.notes && d.notes[S.idx]) || '';
+  const v = S.draft || '';                          /* kept only while you stay on this question */
   const open = prefs.typeBox !== false;
   const lang = s.lang === 'zh' ? 'en' : 'zh-CN';   /* the answer is in the other language */
   return `<div class="typing"><div class="trow">
-      <span class="tl">${open ? '我的译文' : (v ? '我的译文（已输入）' : '')}</span>
+      <span class="tl">${open ? '我的译文（换题自动清空）' : (v ? '我的译文（已输入）' : '')}</span>
       <button class="btn small ghost" data-act="toggle-type" aria-expanded="${open}">${open ? '收起输入框' : '✎ 打开输入框'}</button></div>
     ${open ? `<textarea id="note" rows="3" lang="${lang}" spellcheck="false" autocomplete="off" placeholder="先自己打出译文，想不起来再点提示。">\n${esc(v)}</textarea>` : ''}</div>`;
 }
@@ -1373,15 +1379,7 @@ app.addEventListener('input', e => {
   if (t.id === 'imp-text') S.importText = t.value;
   if (t.id === 'gh-repo') S.ghRepo = t.value;
   if (t.id === 'gh-token') S.ghToken = t.value;
-  if (t.id === 'note'){
-    const d = curDialog();
-    if (d){
-      d.notes = d.notes || {}; d.notesAt = d.notesAt || {};
-      if (t.value) d.notes[S.idx] = t.value; else delete d.notes[S.idx];
-      d.notesAt[S.idx] = new Date().toISOString();      /* when THIS segment's text was last edited (also when cleared) */
-      touch(d); persist(S.cur);
-    }
-  }
+  if (t.id === 'note') S.draft = t.value;           /* memory only: never saved, never synced */
   if (t.dataset && t.dataset.pref === 'rate'){ prefs.rate = Number(t.value); savePrefs(); const rv = document.getElementById('rate-val'); if (rv) rv.textContent = prefs.rate.toFixed(1); }
 });
 app.addEventListener('change', e => {
