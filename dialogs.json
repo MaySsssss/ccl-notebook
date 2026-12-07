@@ -1,7 +1,7 @@
 {
  "app": "ccl-notebook",
  "version": 1,
- "exported": "2026-12-07T11:47:41.608Z",
+ "exported": "2026-12-07T12:21:19.154Z",
  "dialogs": {
   "mwspt4enrgldk": {
    "title": "Applying for a Kitchen Hand Position - Social",
@@ -268,13 +268,14 @@
    },
    "pos": 0,
    "completions": [
-    "2026-12-07T11:46:36.841Z"
+    "2026-12-07T11:46:36.841Z",
+    "2026-12-07T12:10:57.155Z"
    ],
    "created": "2026-11-23T04:03:24.365Z",
    "fromFile": true,
    "appeared": "2026-11-10",
-   "psync": "2026-12-07T11:46:36.842Z",
-   "updated": "2026-12-07T11:46:36.842Z"
+   "psync": "2026-12-07T12:10:57.155Z",
+   "updated": "2026-12-07T12:10:57.155Z"
   },
   "mwsqqu8283t9h": {
    "title": "Community Food Pantry - Social",
@@ -470,8 +471,8 @@
    "created": "2026-11-23T04:03:51.920Z",
    "fromFile": true,
    "updated": "2026-12-04T05:51:45.858Z",
-   "appeared": "2026-10-17",
-   "psync": "2026-12-04T05:51:45.858Z"
+   "appeared": "2026-11-17",
+   "psync": "2026-12-07T12:13:10.691Z"
   },
   "mwsqrbodvbybv": {
    "title": "Community Fun Run for Local Schools - Social",
@@ -571,8 +572,8 @@
    "created": "2026-11-23T04:04:02.653Z",
    "fromFile": true,
    "updated": "2026-12-03T05:20:38.610Z",
-   "appeared": "2026-10-17",
-   "psync": "2026-12-03T12:37:08.240Z"
+   "appeared": "2026-11-17",
+   "psync": "2026-12-07T12:12:58.824Z"
   },
   "mx7iyhk2vfwk6": {
    "title": "Living on Campus or Renting Off Campus - Education",
@@ -657,7 +658,8 @@
    "created": "2026-12-03T12:22:12.578Z",
    "updated": "2026-12-03T12:22:12.578Z",
    "appeared": "2026-11-24",
-   "psync": "2026-12-03T12:36:43.191Z"
+   "psync": "2026-12-03T12:36:43.191Z",
+   "fromFile": true
   },
   "mx7iyutt7g0ae": {
    "title": "Home Plus Policy - Business",
@@ -742,7 +744,8 @@
    "created": "2026-12-03T12:22:29.777Z",
    "updated": "2026-12-03T12:22:29.777Z",
    "appeared": "2026-11-24",
-   "psync": "2026-12-03T12:36:36.190Z"
+   "psync": "2026-12-03T12:36:36.190Z",
+   "fromFile": true
   },
   "mx7iz7qnlcs4e": {
    "title": "Ordering Takeaway Packaging for a New Pizza Shop - Business",
@@ -827,7 +830,8 @@
    "created": "2026-12-03T12:22:46.511Z",
    "updated": "2026-12-03T12:22:46.511Z",
    "appeared": "2026-12-01",
-   "psync": "2026-12-03T12:36:21.956Z"
+   "psync": "2026-12-03T12:36:21.956Z",
+   "fromFile": true
   },
   "mx7izih74utsh": {
    "title": "Home Loan Application - Business",
@@ -912,7 +916,8 @@
    "created": "2026-12-03T12:23:00.427Z",
    "updated": "2026-12-03T12:23:00.427Z",
    "appeared": "2026-12-01",
-   "psync": "2026-12-03T12:36:14.342Z"
+   "psync": "2026-12-03T12:36:14.342Z",
+   "fromFile": true
   },
   "mx7jj1tf5yz1q": {
    "title": "Maintaining a Heritage Language at Home - Social",
@@ -997,10 +1002,436 @@
    "created": "2026-12-03T12:38:11.955Z",
    "updated": "2026-12-03T12:38:11.955Z",
    "appeared": "2026-10-27",
-   "psync": "2026-12-03T12:38:56.025Z"
+   "psync": "2026-12-03T12:38:56.025Z",
+   "fromFile": true
+  },
+  "mxd8f7r7tqxxh": {
+   "title": "Seeking Legal Advice About a Business Website II - Legal",
+   "domain": "Legal",
+   "source": "https://www.cclcat.com/96f8aca0-d267-11f1-a11e-3ff297bfa6ff",
+   "briefing": "This dialogue is a phone conversation between an English-speaking law firm employee and a client. The client is seeking legal advice about negative comments mistakenly posted on their business website and would like to arrange an appointment with a lawyer. The dialogue begins now.",
+   "segs": [
+    {
+     "text": "Hi, welcome to the law firm. How can I help you?",
+     "ref": "你好，欢迎致电本律师事务所。请问有什么可以帮您的？",
+     "lang": "en"
+    },
+    {
+     "text": "你好，我有一个关于生意上的问题需要法律帮助，可以帮我预约一位律师吗？",
+     "ref": "Hello, I have a business-related issue and need legal help. Could you help me book an appointment with a lawyer?",
+     "lang": "zh"
+    },
+    {
+     "text": "We have many different lawyers specialized in different areas of law. Tell me more about your problem so I can match you with the right one.",
+     "ref": "我们有很多专门处理不同法律领域的律师。请多告诉我一些您的问题，这样我可以为您安排合适的律师。",
+     "lang": "en"
+    },
+    {
+     "text": "我不确定我要找哪种律师。我有一个生意，最近我的商业网站出了一些问题。",
+     "ref": "I’m not sure what kind of lawyer I need. I have a business, and recently there have been some problems with my business website.",
+     "lang": "zh"
+    },
+    {
+     "text": "OK. We do have lawyers specialized in business law. Tell me more about your business website and what has been happening.",
+     "ref": "好的。我们确实有专门处理商业法的律师。请多告诉我一些关于您的商业网站以及最近发生的事情。",
+     "lang": "en"
+    },
+    {
+     "text": "一直有人在我的网站上留评论，而且这些评论非常恶劣。我一直在删除它们，但新的评论还是不断出现。",
+     "ref": "People keep leaving comments on my website, and these comments are very nasty. I keep deleting them, but new comments keep appearing.",
+     "lang": "zh"
+    },
+    {
+     "text": "Well, people are allowed to have opinions on products and services. Do you address the issue with the customers or try to resolve it that way?",
+     "ref": "嗯，人们有权对产品和服务发表意见。您有没有与顾客沟通这个问题，或者尝试通过这种方式解决问题？",
+     "lang": "en"
+    },
+    {
+     "text": "不好意思，我有点不高兴，所以没解释清楚。问题是，这些评论是针对另一家企业的，他们的名字和我们很相似。",
+     "ref": "Sorry, I’m a bit upset, so I haven’t explained it clearly. The problem is that these comments are about another business whose name is very similar to ours.",
+     "lang": "zh"
+    },
+    {
+     "text": "How awful. I understand why you are upset. You are probably losing customers because of that.",
+     "ref": "这太糟糕了。我理解您为什么感到不高兴。您很可能正因此流失顾客。",
+     "lang": "en"
+    },
+    {
+     "text": "是的，确实是这样。我不确定我是否能负担得起诉讼的费用，但我想就整件事听听律师的看法。",
+     "ref": "Yes, that’s exactly the case. I’m not sure whether I can afford the cost of legal action, but I would like to hear a lawyer’s opinion about the whole matter.",
+     "lang": "zh"
+    },
+    {
+     "text": "That’s a smart thing to do. You will get a better idea of the right thing to do once you have legal advice from a lawyer.",
+     "ref": "这是很明智的做法。一旦您获得律师的法律建议，您就会更清楚接下来该怎么做。",
+     "lang": "en"
+    },
+    {
+     "text": "我可以预约明天下午的某个时间段见律师吗？我想尽快解决这件事。",
+     "ref": "Could I book an appointment to see a lawyer sometime tomorrow afternoon? I want to resolve this matter as soon as possible.",
+     "lang": "zh"
+    },
+    {
+     "text": "Of course. One of our business lawyers is free tomorrow at 2 p.m., if that time suits you.",
+     "ref": "当然可以。我们有一位商业法律师明天下午两点有空，如果这个时间适合您的话。",
+     "lang": "en"
+    },
+    {
+     "text": "那太好了，谢谢。请帮我预约吧。",
+     "ref": "That would be great, thank you. Please book the appointment for me.",
+     "lang": "zh"
+    }
+   ],
+   "ratings": {},
+   "pos": 0,
+   "completions": [],
+   "created": "2026-12-07T12:13:54.307Z",
+   "updated": "2026-12-07T12:13:54.307Z",
+   "appeared": "2026-10-27",
+   "psync": "2026-12-07T12:14:18.861Z"
+  },
+  "mxd8g1s5hbo64": {
+   "title": "Free Fitness Activities in the Local Area - Social Welfare",
+   "domain": "Social Welfare",
+   "source": "https://www.cclcat.com/e9036d10-cd11-11f1-b43b-85f8bca6a69d",
+   "briefing": "This dialogue is a phone conversation between an English-speaking recreation officer at the local council and a resident. The resident has recently moved to the area and is calling to ask about free fitness activities. The dialogue begins now.",
+   "segs": [
+    {
+     "text": "Good morning, this is the recreation office. The receptionist said you are looking for some information.",
+     "ref": "早上好，这里是文体活动办公室。接待员说您想咨询一些信息。",
+     "lang": "en"
+    },
+    {
+     "text": "是的，我最近刚搬来这个地区。我想了解一下你们这里有没有免费的健身活动？",
+     "ref": "Yes, I have recently moved to this area. I would like to know if you have any free fitness activities here.",
+     "lang": "zh"
+    },
+    {
+     "text": "Certainly, there are. We have 7 wonderful parks and many activities. What kind of activities appeal to you?",
+     "ref": "当然有。我们这里有七座美丽的公园，以及很多活动。您对哪类活动感兴趣？",
+     "lang": "en"
+    },
+    {
+     "text": "我什么都可以试一下。我更想参加轻松一点的，而且能结交新朋友的活动。",
+     "ref": "I am happy to try anything. I would prefer something relaxing that also allows me to make new friends.",
+     "lang": "zh"
+    },
+    {
+     "text": "It sounds like you prefer yoga to kickboxing. We also have a walking club or aquarobics at the pool. How does that sound?",
+     "ref": "听起来，比起自由搏击，您更喜欢瑜伽。我们还有步行俱乐部，或者游泳池里的水中健身操。您觉得怎么样？",
+     "lang": "en"
+    },
+    {
+     "text": "步行俱乐部很适合我。我喜欢边走边聊，这样更容易认识新朋友。你能给我更多相关信息吗？",
+     "ref": "The walking club would suit me well. I like chatting while walking, as it makes it easier to meet new friends. Could you give me more information about it?",
+     "lang": "zh"
+    },
+    {
+     "text": "We have a park walking club twice a week. It's on Tuesday and Thursday mornings at 7 am, and it's a 2 kilometers walk.",
+     "ref": "我们的公园步行俱乐部每周活动两次，时间是周二和周四早上七点，每次步行两公里。",
+     "lang": "en"
+    },
+    {
+     "text": "这很适合我。如果瑜伽活动不是在同一天的话，我也很感兴趣。",
+     "ref": "That suits me well. I would also be interested in yoga if the sessions are not on the same days.",
+     "lang": "zh"
+    },
+    {
+     "text": "We have yoga sessions in the park twice a day, in the morning and evening, so you can choose what suits you best.",
+     "ref": "我们每天在公园里安排两场瑜伽活动，早晚各一场，所以您可以选择最适合自己的时间。",
+     "lang": "en"
+    },
+    {
+     "text": "太好了。我想参加周三和周五的瑜伽，还有周二和周四的步行俱乐部。请问这两项都是免费的吗？",
+     "ref": "That's great. I would like to attend yoga on Wednesdays and Fridays, and the walking club on Tuesdays and Thursdays. Are both activities free?",
+     "lang": "zh"
+    },
+    {
+     "text": "There is no cost for those activities themselves. But the walking club often goes for coffee after the walk, which is not free.",
+     "ref": "这些活动本身不收费。不过，步行俱乐部的成员经常在步行结束后一起去喝咖啡，咖啡不是免费的。",
+     "lang": "en"
+    },
+    {
+     "text": "我不介意自己花钱买咖啡。这个活动听起来很有趣。你能给我发一份活动清单吗？",
+     "ref": "I don't mind paying for my own coffee. The activity sounds very interesting. Could you send me a list of the activities?",
+     "lang": "zh"
+    },
+    {
+     "text": "The list is on our website. It includes all the activities and times. It's easy to find under the recreation activities section.",
+     "ref": "活动清单在我们的网站上，里面列出了所有活动及其时间。您在文体活动栏目下很容易就能找到。",
+     "lang": "en"
+    },
+    {
+     "text": "太好了，我下周就开始参加这两项活动。你帮了我很多，非常感谢。再见。",
+     "ref": "That's great. I'll start attending both activities next week. You've been very helpful. Thank you very much. Goodbye.",
+     "lang": "zh"
+    }
+   ],
+   "ratings": {},
+   "pos": 0,
+   "completions": [],
+   "created": "2026-12-07T12:14:33.221Z",
+   "updated": "2026-12-07T12:14:33.221Z",
+   "appeared": "2026-10-20",
+   "psync": "2026-12-07T12:14:45.093Z"
+  },
+  "mxd8gtv8bj0me": {
+   "title": "Electric Stove Repair - Business",
+   "domain": "Business",
+   "source": "https://www.cclcat.com/db279ae0-cd11-11f1-b43b-85f8bca6a69d",
+   "briefing": "This dialogue is a phone conversation between an English-speaking appliance repair technician and a customer. The customer has called because their stove is not working properly. They arrange a time for the technician to visit the customer’s home. The dialogue begins now.",
+   "segs": [
+    {
+     "text": "Good morning, this is Appliance Repair. How can I help you today?",
+     "ref": "早上好，这里是家电维修公司。请问今天有什么可以帮您？",
+     "lang": "en"
+    },
+    {
+     "text": "你好，我的灶台有点问题。炉子中间的加热盘加热不均匀，影响我做饭了。",
+     "ref": "Hello, there's a problem with my stove. The heating element in the middle heats unevenly, and it's affecting my cooking.",
+     "lang": "zh"
+    },
+    {
+     "text": "Can you tell me a bit about the type of stove you have and what happens when you switch it on to cook?",
+     "ref": "您能说一下您用的是什么类型的炉灶，以及打开炉灶做饭时会出现什么情况吗？",
+     "lang": "en"
+    },
+    {
+     "text": "是一个电炉灶，有四个加热线圈。当我把主加热线圈调到低火模式的时候，它会自己变成高火模式。",
+     "ref": "It's an electric stove with four heating coils. When I set the main heating coil to low, it switches to high by itself.",
+     "lang": "zh"
+    },
+    {
+     "text": "I think I know what it is. It's a very common problem. Sometimes the switch contacts inside the back of the stove fuse together.",
+     "ref": "我想我知道是什么问题了。这是一个很常见的问题。有时炉灶后部里面的开关触点会熔接在一起。",
+     "lang": "en"
+    },
+    {
+     "text": "听起来不太好呀。但是我不想再买个新灶台，也买不起新的。",
+     "ref": "That doesn't sound good. But I don't want to buy a new stove, and I can't afford one either.",
+     "lang": "zh"
+    },
+    {
+     "text": "Don't worry. If I've identified the right problem, it's a common issue and a quick fix. I'll have to take a look at it.",
+     "ref": "别担心。如果我判断的问题没错，那就是一种常见故障，很快就能修好。我会上门看一下。",
+     "lang": "en"
+    },
+    {
+     "text": "你什么时候能来？我在家办公，白天大部分时间都在家，你任何时间来都可以。",
+     "ref": "When can you come? I work from home and am here most of the day, so you can come at any time.",
+     "lang": "zh"
+    },
+    {
+     "text": "That makes it easy. I can come at 9 a.m. tomorrow morning if that suits you, or a bit later at 10 a.m.",
+     "ref": "那就好安排了。如果您方便，我可以明天早上九点来，或者晚一点，十点来。",
+     "lang": "en"
+    },
+    {
+     "text": "早上十点更好。因为早上我要开车送我儿子去学校，九点以后我才会到家。",
+     "ref": "Ten in the morning would be better. I have to drive my son to school in the morning, and I won't be home until after nine.",
+     "lang": "zh"
+    },
+    {
+     "text": "If you'd like to fix it as soon as possible, I can come at 5 p.m. tonight. The repair will take less than an hour.",
+     "ref": "如果您想尽快修好，我可以今天傍晚五点来。维修用不了一个小时。",
+     "lang": "en"
+    },
+    {
+     "text": "太好了！我把地址、路线和电话发给你，因为我这里不太好找。",
+     "ref": "That would be great! I'll send you my address, directions and phone number because my place is a bit hard to find.",
+     "lang": "zh"
+    },
+    {
+     "text": "Thanks, I know the area well. If I have trouble finding the address, I will call you.",
+     "ref": "谢谢，我对那一带很熟悉。如果找不到您提供的地址，我会给您打电话。",
+     "lang": "en"
+    },
+    {
+     "text": "好的，我现在就把地址发给你。说不定在晚饭前就能修好呢。晚上见。",
+     "ref": "Okay, I'll send you the address now. Perhaps it will be fixed before dinner. See you this evening.",
+     "lang": "zh"
+    }
+   ],
+   "ratings": {},
+   "pos": 0,
+   "completions": [],
+   "created": "2026-12-07T12:15:09.620Z",
+   "updated": "2026-12-07T12:15:09.620Z",
+   "appeared": "2026-10-20",
+   "psync": "2026-12-07T12:15:17.742Z"
+  },
+  "mxd8h9zcdce9h": {
+   "title": "Volunteer Opportunities for Teenagers - Social",
+   "domain": "Social",
+   "source": "https://www.cclcat.com/f8757610-c773-11f1-b6eb-ad02c283503c",
+   "briefing": "This dialogue is a phone conversation between an English-speaking council employee and a local resident. The resident wants to know about volunteer opportunities in the local area suitable for teenagers. They discuss council clean-up days and caring for dogs at the local shelter. The dialogue begins now.",
+   "segs": [
+    {
+     "text": "Good afternoon. You've called the council information service. How can I help you?",
+     "ref": "下午好。这里是市政信息服务处。请问有什么可以帮您？",
+     "lang": "en"
+    },
+    {
+     "text": "您好，我最近刚搬到这个地区，我想了解一些信息。",
+     "ref": "Hello. I've recently moved to this area, and I'd like some information.",
+     "lang": "zh"
+    },
+    {
+     "text": "I'm sure I can help you. Please tell me what you would most like to know about, and we'll start there.",
+     "ref": "我相信我能帮到您。请告诉我您最想了解什么，我们就从那里开始。",
+     "lang": "en"
+    },
+    {
+     "text": "我有三个十多岁的孩子，他们在周末通常觉得很无聊。他们喜欢帮助别人，所以我想了解一下这里有没有志愿者活动。",
+     "ref": "I have three teenage children, and they usually feel bored on weekends. They like helping others, so I'd like to know if there are any volunteer activities here.",
+     "lang": "zh"
+    },
+    {
+     "text": "There are a lot of volunteer opportunities here. Council holds clean-up days twice a year. The next one is in two weeks.",
+     "ref": "这里有很多志愿服务机会。市政每年举办两次清洁日活动，下一次在两周后。",
+     "lang": "en"
+    },
+    {
+     "text": "这太好了！这样可以消耗掉他们多余的精力。这些活动会持续一整天吗？",
+     "ref": "That's great! This will help them use up their extra energy. Do these activities last all day?",
+     "lang": "zh"
+    },
+    {
+     "text": "It goes over two days, Saturday and Sunday. It starts at eight in the morning, and we will prepare lunch for them. It finishes at three in the afternoon.",
+     "ref": "活动持续两天，星期六和星期日。每天早上八点开始，我们会为他们准备午餐，下午三点结束。",
+     "lang": "en"
+    },
+    {
+     "text": "很棒，这是个不错的开始。不过，这类活动并不总是有。我想找一些他们能经常参加的活动。",
+     "ref": "Great, that's a good start. However, these activities aren't always available. I'd like to find something they can take part in regularly.",
+     "lang": "zh"
+    },
+    {
+     "text": "Here's something that might suit teenagers. Our animal shelter is looking for volunteers to feed and walk dogs. The days and times are flexible.",
+     "ref": "有一项活动可能适合青少年。我们的动物收容所正在招募志愿者，帮忙喂狗和遛狗。日期和时间都很灵活。",
+     "lang": "en"
+    },
+    {
+     "text": "嗯，我想他们一定会喜欢的，他们都喜欢动物。我们家里有狗，所以他们在遛狗和喂狗方面有经验。",
+     "ref": "Well, I think they'll really enjoy that. They all like animals. We have a dog at home, so they have experience walking and feeding dogs.",
+     "lang": "zh"
+    },
+    {
+     "text": "The shelter holds a volunteer information day once a month. The next one is this coming Saturday. I can email the information to you.",
+     "ref": "收容所每个月举办一次志愿者信息日，下一次就在本周六。我可以通过电子邮件把相关信息发给您。",
+     "lang": "en"
+    },
+    {
+     "text": "太好了，谢谢您。如果有其他志愿者活动的话，也请一起发给我。我的孩子喜欢忙碌一些。",
+     "ref": "That's great, thank you. If there are any other volunteer activities, please send them to me as well. My children like to keep busy.",
+     "lang": "zh"
+    },
+    {
+     "text": "I'll do that. It's good that they like to volunteer. It's a good way for them to meet people as well.",
+     "ref": "我会的。他们喜欢做志愿者是件好事，这也是他们结识他人的好方法。",
+     "lang": "en"
+    },
+    {
+     "text": "是的，刚搬到这个地区，他们也需要认识一些新朋友。谢谢您，我现在就把我的电子邮箱给您。",
+     "ref": "Yes, we've just moved to this area, so they need to make some new friends as well. Thank you. I'll give you my email address now.",
+     "lang": "zh"
+    }
+   ],
+   "ratings": {},
+   "pos": 0,
+   "completions": [],
+   "created": "2026-12-07T12:15:30.504Z",
+   "updated": "2026-12-07T12:15:30.504Z",
+   "appeared": "2026-10-13",
+   "psync": "2026-12-07T12:15:37.092Z"
+  },
+  "mxd8hov0tsx2q": {
+   "title": "Speaking at a Technology Business Breakfast - Social",
+   "domain": "Social",
+   "source": "https://www.cclcat.com/74fdc2b0-c773-11f1-b6eb-ad02c283503c",
+   "briefing": "This dialogue is a phone conversation between an English-speaking event organiser and an accountant. The organiser is inviting the accountant to speak at a business event. The talk will be about helping new technology businesses get the financing and government funding they need. The dialogue begins now.",
+   "segs": [
+    {
+     "text": "Hi, I'm organising a business networking event. I was wondering if you'd like to be one of our guest speakers.",
+     "ref": "您好，我正在筹办一场商务交流活动。不知道您是否愿意担任我们的演讲嘉宾之一。",
+     "lang": "en"
+    },
+    {
+     "text": "这听起来很有趣，但我只是个平平无奇的会计师。您想让我聊点什么呢？",
+     "ref": "That sounds very interesting, but I'm just an ordinary accountant. What would you like me to talk about?",
+     "lang": "zh"
+    },
+    {
+     "text": "I've been told you specialise in helping new technology companies with applications for finance and government funding. That's a very interesting area.",
+     "ref": "听说您专门帮助新成立的科技公司申请融资和政府资助。这是一个非常有趣的领域。",
+     "lang": "en"
+    },
+    {
+     "text": "哦，是这样呀。我觉得我可以来演讲，不过我不确定这些主题是否适合您的一般商务听众。",
+     "ref": "Oh, I see. I think I could give a talk, but I'm not sure whether these topics would be suitable for your general business audience.",
+     "lang": "zh"
+    },
+    {
+     "text": "The event is a technology-focused business breakfast. All the attendees have brand new companies and are looking for finance options.",
+     "ref": "这是一场以科技为主题的商务早餐会。所有参加者都有刚成立的公司，并且正在寻找融资方案。",
+     "lang": "en"
+    },
+    {
+     "text": "如果是这样的话，那我会感兴趣。我或许还能结识一些不错的人脉。请您通过电子邮件把详细信息发给我，并告诉我您需要我做些什么。",
+     "ref": "In that case, I'd be interested. I might also make some useful contacts. Please email me the details and let me know what you need me to do.",
+     "lang": "zh"
+    },
+    {
+     "text": "Great, I'll send details this afternoon. I need a summary of your speaking topic and a short biography to highlight your expertise.",
+     "ref": "太好了，我今天下午会把详细信息发给您。我需要一份您的演讲主题摘要和一份简短的个人简介，以突出您的专业能力。",
+     "lang": "en"
+    },
+    {
+     "text": "我今晚把材料整理好，明天发给您。我最好先核对一下活动日期，确保我有时间。",
+     "ref": "I'll organize the materials tonight and send them to you tomorrow. I'd better check the date of the event first to make sure I'm available.",
+     "lang": "zh"
+    },
+    {
+     "text": "It's being held next month on Tuesday the 3rd. It starts at 6 a.m. and finishes at 9 a.m.",
+     "ref": "活动将在下个月三号星期二举行，早上六点开始，九点结束。",
+     "lang": "en"
+    },
+    {
+     "text": "那应该没问题。下个月我确实需要出国一个星期，但肯定是在下个月晚些时候。",
+     "ref": "That should be fine. I do need to go overseas for a week next month, but that will definitely be later in the month.",
+     "lang": "zh"
+    },
+    {
+     "text": "If you could confirm your availability for me tomorrow, I would appreciate it. It will be wonderful to have you as a speaker.",
+     "ref": "如果您能在明天向我确认您是否有时间，我将非常感激。能请到您担任演讲嘉宾真是太好了。",
+     "lang": "en"
+    },
+    {
+     "text": "谢谢您邀请我担任这次活动的演讲嘉宾。我不常做这类演讲，但我确实挺喜欢的。",
+     "ref": "Thank you for inviting me to be a guest speaker at this event. I don't often give talks like this, but I do enjoy them.",
+     "lang": "zh"
+    },
+    {
+     "text": "I forgot to mention, as a speaker, we give you three free tickets to the event, so you can invite staff or clients.",
+     "ref": "我忘了提，我们会向您这样的演讲嘉宾提供三张免费的活动门票，您可以邀请员工或客户参加。",
+     "lang": "en"
+    },
+    {
+     "text": "太棒了。我得走了，因为几分钟后我要参加一个会议。谢谢你，我很期待这次活动。",
+     "ref": "That's great. I have to go because I have a meeting in a few minutes. Thank you. I'm looking forward to the event.",
+     "lang": "zh"
+    }
+   ],
+   "ratings": {},
+   "pos": 0,
+   "completions": [],
+   "created": "2026-12-07T12:15:49.788Z",
+   "updated": "2026-12-07T12:15:49.788Z",
+   "appeared": "2026-10-13",
+   "psync": "2026-12-07T12:15:55.792Z"
   }
  },
  "meta": {
-  "lastId": "mwsqqi4trpjzi"
+  "lastId": "mxd8hov0tsx2q"
  }
 }
