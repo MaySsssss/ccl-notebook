@@ -97,6 +97,7 @@ button{cursor:pointer}
 .field .hint{color:var(--muted);font-size:.9rem}
 textarea,input[type=text],input[type=password],select{width:100%;border:1px solid var(--rule);background:var(--sheet);border-radius:12px;padding:12px}
 textarea{min-height:240px;resize:vertical;line-height:1.5}
+.field input[type=date]{width:auto;max-width:100%;justify-self:start;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);border-radius:12px;padding:10px 12px;min-height:44px}
 .preview{background:var(--sheet);border-radius:14px;border:1px solid var(--line);padding:14px 16px;margin:14px 0}
 .preview ol{margin:8px 0 0;padding-left:1.4em;max-height:260px;overflow:auto}
 .preview li{margin:4px 0}
@@ -146,6 +147,19 @@ textarea{min-height:240px;resize:vertical;line-height:1.5}
 .rbtn i{width:10px;height:10px;border-radius:50%;display:block}
 .rbtn.on{color:var(--on-r);border-color:transparent}
 .rbtn.on i{background:var(--on-r)!important}
+.kb{font-size:.7rem;font-weight:400;color:var(--muted);border:1px solid var(--rule);border-radius:5px;padding:0 5px;line-height:1.35;font-family:inherit}
+.rbtn.on .kb{color:var(--on-r);border-color:currentColor}
+@media (hover:none){.kb{display:none}}
+.w{all:unset;cursor:pointer;border-radius:4px;border-bottom:1px dotted var(--muted)}
+.w:hover{background:var(--line)}
+.w:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sortbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.sortbar label{color:var(--muted);font-size:.9rem}
+.sortbar select{width:auto;padding:6px 10px;min-height:36px;border-radius:9px}
+.ok{color:var(--r4);font-weight:700}
+.editseg{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;display:grid;gap:8px}
+.editseg .eh{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:.9rem;font-weight:700}
+.editseg textarea{min-height:72px}
 .rbtn[data-l="1"].on{background:var(--r1)}.rbtn[data-l="2"].on{background:var(--r2)}.rbtn[data-l="3"].on{background:var(--r3)}.rbtn[data-l="4"].on{background:var(--r4)}
 
 .dateline{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.85rem;margin-right:auto}
@@ -186,6 +200,50 @@ textarea{min-height:240px;resize:vertical;line-height:1.5}
 .check input{width:20px;height:20px}
 input[type=range]{width:100%}
 .loading{padding:60px 0;color:var(--muted);text-align:center}
+
+/* study calendar */
+.calnav{display:flex;align-items:center;gap:8px;margin:16px 0 8px}
+.calnav b{flex:1;text-align:center;font-size:1.05rem}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.calhead{color:var(--muted);font-size:.8rem;text-align:center;padding:2px 0}
+.cell{background:var(--sheet);border:1px solid var(--line);border-radius:10px;min-height:88px;padding:4px 5px;display:flex;flex-direction:column;gap:3px;cursor:pointer;min-width:0}
+.cell.out{opacity:.5}
+.cell.sel{outline:2px solid var(--accent);outline-offset:-1px}
+.cell.over,.pool.over{background:var(--line);border-color:var(--accent)}
+.dn{font-size:.78rem;font-weight:700;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none}
+.cell.today .dn{background:var(--accent);color:var(--on-accent)}
+.chip{display:block;font-size:.72rem;line-height:1.3;padding:2px 6px;border-radius:6px;background:var(--line);border:1px solid var(--rule);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;user-select:none;-webkit-user-select:none;max-width:100%}
+.chip.done{background:color-mix(in srgb, var(--r4) 22%, var(--sheet));border-color:var(--r4)}
+.chip.late{border-color:var(--margin);border-style:dashed}
+.chip.dragging{opacity:.4}
+.more{font-size:.7rem;color:var(--muted)}
+.daypanel,.poolbox,.todaycard{background:var(--sheet);border-radius:16px;border:1px solid var(--line);padding:14px 16px;margin-top:16px}
+.daypanel h2{margin:0 0 8px;font-size:1.1rem}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.prow{display:grid;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:0;padding-bottom:0}
+.prow .pt{display:grid;gap:5px}
+.prow .facts{color:var(--muted);font-size:.9rem;display:flex;gap:14px;flex-wrap:wrap}
+.late-t{color:var(--margin)}
+.pool{display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow:auto;padding:8px;border:1px dashed var(--rule);border-radius:12px;margin:8px 0}
+.pool .chip{font-size:.88rem;padding:4px 10px;border-radius:999px;display:inline-block}
+.pool .chip.on{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 16%, var(--sheet));font-weight:700}
+.poolbox .hint{color:var(--muted);font-size:.88rem;margin:6px 0}
+.poolbox input[type=search]{width:auto;flex:1;max-width:240px;border:1px solid var(--rule);background:var(--sheet);border-radius:10px;padding:6px 10px;min-height:36px}
+.daypanel .hint{color:var(--muted);font-size:.92rem;margin:0}
+.todaycard{margin-top:18px;padding-left:22px;position:relative;overflow:hidden}
+.todaycard::before{content:"";position:absolute;left:10px;top:0;bottom:0;width:2px;background:var(--accent);opacity:.8}
+.todaycard .lbl{color:var(--muted);font-size:.9rem;margin-bottom:8px}
+.todaycard .btn.ghost{margin-top:10px}
+.todaycard .prow{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+@media (max-width:520px){
+  .calgrid{gap:3px}
+  .cell{min-height:60px;padding:3px}
+  .cell .chip{font-size:0;height:6px;padding:0;border-radius:3px;border-width:0;background:var(--accent);opacity:.75}
+  .cell .chip.done{background:var(--r4);opacity:1}
+  .cell .chip.late{background:var(--margin)}
+  .more{font-size:.62rem}
+}
 @media (prefers-reduced-motion:no-preference){
   .card{animation:none}
 }
@@ -207,7 +265,7 @@ const LEVELS = [
 
 /* ---------- prefs (per device) ---------- */
 const PKEY = 'ccl-notebook-prefs';
-let prefs = {zhVoice:'', enVoice:'', rate:1, hideSource:false, autoNext:true, typeBox:true};
+let prefs = {zhVoice:'', enVoice:'', rate:1, hideSource:false, autoNext:true, typeBox:true, tapWord:true, sortBy:'recent', sortDir:'desc'};
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(PKEY) || '{}')); } catch(e){}
 function savePrefs(){ try { localStorage.setItem(PKEY, JSON.stringify(prefs)); } catch(e){} }
 
@@ -471,9 +529,28 @@ function barHTML(d){
 function curDialog(){ return S.cur ? S.dialogs[S.cur] : null; }
 function weakList(d){ return d.segs.map((s,i) => i).filter(i => ((d.ratings && d.ratings[i]) || 0) <= 2); }
 function navList(d){ return S.filter === 'weak' ? weakList(d) : d.segs.map((s,i) => i); }
+/* library order: by last studied, the date a question appeared, type (domain), times studied or familiarity */
+const SORTS = {recent:'最近学习', date:'出现时间', type:'类型', times:'学过次数', familiar:'熟悉度'};
+const SORT_DEFAULT_DIR = {recent:'desc', date:'desc', type:'asc', times:'asc', familiar:'asc'};
+const SORT_DIR_LABEL = {recent:['最久在前','最近在前'], date:['最早在前','最新在前'], type:['A → Z','Z → A'], times:['少 → 多','多 → 少'], familiar:['不熟在前','熟练在前']};
+function familiarity(d){
+  const n = d.segs.length || 1; let sum = 0;
+  d.segs.forEach((s, i) => { sum += (d.ratings && d.ratings[i]) || 0; });
+  return sum / (4 * n);                               /* 0 = nothing rated … 1 = every segment 熟练 */
+}
 function sortedDialogs(){
-  return Object.entries(S.dialogs).map(([id,d]) => Object.assign({id}, d))
-    .sort((a,b) => String(b.updated||b.created||'').localeCompare(String(a.updated||a.created||'')));
+  const by = SORTS[prefs.sortBy] ? prefs.sortBy : 'recent';
+  const dir = prefs.sortDir === 'asc' ? 1 : -1;
+  const val = d => by === 'date' ? appearedOf(d) : by === 'type' ? (d.domain || '') : by === 'times' ? (d.completions || []).length
+    : by === 'familiar' ? familiarity(d) : String(d.updated || d.created || '');
+  return Object.entries(S.dialogs).map(([id, d]) => Object.assign({id}, d)).sort((a, b) => {
+    const x = val(a), y = val(b);
+    if (by === 'type' && (!x !== !y)) return !x ? 1 : -1;                    /* no type: always last */
+    let c = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'zh');
+    if (c) return c * dir;
+    c = String(b.updated || b.created || '').localeCompare(String(a.updated || a.created || ''));   /* same value: most recently studied first */
+    return c || String(a.title).localeCompare(String(b.title), 'zh');
+  });
 }
 /* psync only ever moves forward, even if another device's clock was ahead, so a fresh edit here always counts as the newest one */
 function touch(d){
@@ -487,17 +564,51 @@ function ymd(iso){
   return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
 }
 function appearedOf(d){ return d.appeared || ymd(d.created) || ymd(d.updated) || ''; }
+/* mark a dialog as changed for progress sync without counting it as "studied today" */
+function bumpSync(d){ d.psync = new Date(Math.max(Date.now(), tms(pstamp(d)) + 1)).toISOString(); }
 function setAppeared(id, val){
   const d = S.dialogs[id]; if (!d) return;
   const v = /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : '';
   if (v && v !== (ymd(d.created) || ymd(d.updated))) d.appeared = v; else delete d.appeared;   /* same as default, or cleared: back to the import day */
-  d.psync = new Date(Math.max(Date.now(), tms(pstamp(d)) + 1)).toISOString();
+  bumpSync(d);
   persist(id); render();
+}
+
+/* ---------- study calendar: which dialogs to study on which day ----------
+   A dialog carries the list of days it is planned for (d.plan, "YYYY-MM-DD"), so the plan travels with the progress sync. */
+const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+function ymdOf(dt){ return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0'); }
+function todayStr(){ return ymdOf(new Date()); }
+function dateFromStr(s){ const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+function planOf(d){ return Array.isArray(d.plan) ? d.plan.filter(x => DATE_RE.test(x)) : []; }
+function plannedOn(date){
+  return Object.entries(S.dialogs).filter(([id, d]) => planOf(d).indexOf(date) >= 0)
+    .map(([id, d]) => Object.assign({id}, d)).sort((a, b) => String(a.title).localeCompare(String(b.title), 'zh'));
+}
+function doneOn(d, date){ return (d.completions || []).some(c => ymd(c) === date); }   /* finished a full pass that day */
+function setPlan(id, dates){
+  const d = S.dialogs[id]; if (!d) return;
+  const next = [...new Set(dates.filter(x => DATE_RE.test(x)))].sort();
+  if (next.length) d.plan = next; else delete d.plan;
+  bumpSync(d); persist(id);
+}
+function planAdd(id, date){ const d = S.dialogs[id]; if (d && DATE_RE.test(date)) setPlan(id, planOf(d).concat(date)); }
+function planRemove(id, date){ const d = S.dialogs[id]; if (d) setPlan(id, planOf(d).filter(x => x !== date)); }
+function planMove(id, from, to){
+  const d = S.dialogs[id]; if (!d || !DATE_RE.test(to) || from === to) return;
+  setPlan(id, planOf(d).filter(x => x !== from).concat(to));
+}
+function openCalendar(){
+  const now = new Date();
+  if (!S.cal) S.cal = {y:now.getFullYear(), m:now.getMonth(), sel:todayStr(), q:''};
+  S.view = 'calendar'; S.confirmDel = null; render(); window.scrollTo(0,0);
 }
 
 /* ---------- actions ---------- */
 function openDialog(id, opts){
   const d = S.dialogs[id]; if (!d) return;
+  S.back = (opts && opts.back) || '';                /* where the "←" in the study page goes back to */
   S.cur = id; S.view = 'study'; S.finish = false; S.stamped = false; S.syncNote = ''; S.readMsg = '';
   S.filter = (opts && opts.filter) || 'all';
   if (opts && opts.fromStart) S.idx = S.filter === 'weak' ? (weakList(d)[0] ?? 0) : 0;
@@ -548,25 +659,34 @@ function undoStamp(){
   const d = curDialog(); if (!d || !d.completions || !d.completions.length) return;
   d.completions.pop(); touch(d); persist(S.cur); S.stamped = false; render();
 }
+/* Saving an import does not start practice: it shows a short "saved" panel with the next choices. */
 function saveImport(asNew){
   const p = S.parsed; if (!p || !p.segs.length) return;
   const title = (document.getElementById('imp-title') || {}).value || p.title || '未命名对话';
+  const dateEl = document.getElementById('imp-date');
+  const picked = /^\d{4}-\d{2}-\d{2}$/.test((dateEl && dateEl.value) || S.impDate || '') ? ((dateEl && dateEl.value) || S.impDate) : '';
   const existing = !asNew && findExisting(p);
+  const now = new Date().toISOString();
+  let id;
   if (existing){
-    const d = S.dialogs[existing];
+    id = existing;
+    const d = S.dialogs[id];
     const keep = d.segs.length === p.segs.length;
     Object.assign(d, {title, domain:p.domain, source:p.source, briefing:p.briefing, segs:p.segs});
     if (!keep){ d.ratings = {}; d.pos = 0; delete d.ratingsAt; }
-    touch(d); persist(existing);
-    S.importText = ''; S.parsed = null; openDialog(existing);
-    return;
+    d.cedit = now; d.lock = true;                    /* text replaced here: dialogs.json must not overwrite it */
+    if (picked && picked !== (ymd(d.created) || ymd(d.updated))) d.appeared = picked; else delete d.appeared;
+    touch(d);
+  } else {
+    id = uid8();
+    S.dialogs[id] = {title, domain:p.domain, source:p.source, briefing:p.briefing, segs:p.segs, ratings:{}, pos:0, completions:[], created:now, updated:now, cedit:now};
+    if (picked && picked !== ymd(now)) S.dialogs[id].appeared = picked;
   }
-  const id = uid8();
-  const now = new Date().toISOString();
-  S.dialogs[id] = {title, domain:p.domain, source:p.source, briefing:p.briefing, segs:p.segs, ratings:{}, pos:0, completions:[], created:now, updated:now};
-  persist(id);
-  S.importText = ''; S.parsed = null;
-  openDialog(id);
+  clearLibTomb(S.dialogs[id]);
+  markLib(); persist(id);
+  S.saved = {id, title, n:p.segs.length, updated:!!existing, date:appearedOf(S.dialogs[id])};
+  S.importText = ''; S.parsed = null; S.impDate = '';
+  render(); window.scrollTo(0,0);
 }
 function findExisting(p){
   for (const [id,d] of Object.entries(S.dialogs)){
@@ -575,8 +695,77 @@ function findExisting(p){
   }
   return null;
 }
+/* ---------- editing a dialog: title, type, source, briefing, date, and every segment's text and translation ---------- */
+function openEdit(id){
+  const d = S.dialogs[id]; if (!d) return;
+  S.edit = {id, err:'', title:d.title || '', domain:d.domain || '', source:d.source || '', briefing:d.briefing || '',
+    appeared:appearedOf(d), segs:d.segs.map((s, i) => ({orig:i, text:s.text, ref:s.ref || ''}))};
+  S.view = 'edit'; render(); window.scrollTo(0,0);
+}
+function editInput(t){
+  const e = S.edit; if (!e) return;
+  if (t.dataset.ef){ e[t.dataset.ef] = t.value; return; }
+  if (t.dataset.seg !== undefined && e.segs[Number(t.dataset.seg)]) e.segs[Number(t.dataset.seg)][t.dataset.f] = t.value;
+}
+function saveEdit(){
+  const e = S.edit, d = e && S.dialogs[e.id]; if (!d) return;
+  const segs = e.segs.map(s => ({orig:s.orig, text:s.text.trim(), ref:s.ref.trim()})).filter(s => s.text);
+  if (!segs.length){ e.err = '至少要保留一段有原文的内容。'; render(); return; }
+  const title = e.title.trim() || '未命名对话', source = e.source.trim();
+  const clash = Object.entries(S.dialogs).some(([id, o]) => id !== e.id && (source ? o.source === source : (!o.source && o.title === title)));
+  if (clash){ e.err = source ? '题库里已经有另一篇用了这个 Source 链接。' : '题库里已经有另一篇用了这个标题（没有 Source 时按标题区分）。'; render(); return; }
+  const oldKey = pkey(d), now = new Date().toISOString();
+  const ratings = {}, ratingsAt = {};
+  let pos = 0;
+  segs.forEach((s, i) => {
+    if (s.orig >= 0 && d.ratings && d.ratings[s.orig]){ ratings[i] = d.ratings[s.orig]; if (d.ratingsAt && d.ratingsAt[s.orig]) ratingsAt[i] = d.ratingsAt[s.orig]; }
+    if (s.orig === d.pos) pos = i;
+  });
+  d.title = title; d.domain = e.domain.trim(); d.source = source; d.briefing = e.briefing.trim();
+  d.segs = segs.map(s => ({text:s.text, ref:s.ref, lang:HAN.test(s.text) ? 'zh' : 'en'}));
+  d.ratings = ratings; d.ratingsAt = ratingsAt; d.pos = Math.min(pos, d.segs.length - 1);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(e.appeared) && e.appeared !== (ymd(d.created) || ymd(d.updated))) d.appeared = e.appeared; else delete d.appeared;
+  d.cedit = now; d.lock = true;                         /* edited here: dialogs.json must not overwrite it */
+  const newKey = pkey(d);
+  if (newKey !== oldKey){                                /* it is a different "identity" now: retire the old one on GitHub / the backup */
+    S.meta.removed = (S.meta.removed || []).concat(oldKey);
+    S.meta.libRemoved = Object.assign({}, S.meta.libRemoved, {[oldKey]: now});
+    persist('meta');
+  }
+  clearLibTomb(d);
+  touch(d); markLib(); persist(e.id);
+  S.view = 'home'; S.edit = null; S.syncNote = '已保存修改。'; render(); window.scrollTo(0,0);
+}
+function viewEdit(){
+  const e = S.edit;
+  if (!e || !S.dialogs[e.id]){ S.view = 'home'; return viewHome(); }
+  let h = topBar(`<button class="iconbtn" data-act="home" aria-label="取消编辑">← 取消</button>`, '编辑对话');
+  h += `<main class="wrap">
+    <div class="field"><label for="e-title">标题</label><input type="text" id="e-title" data-ef="title" value="${esc(e.title)}"></div>
+    <div class="field"><label for="e-domain">类型</label><input type="text" id="e-domain" data-ef="domain" value="${esc(e.domain)}" placeholder="例如 Medical、Social Welfare"></div>
+    <div class="field"><label for="e-source">Source 链接</label><input type="text" id="e-source" data-ef="source" value="${esc(e.source)}" autocapitalize="off" spellcheck="false">
+      <span class="hint">跨设备同步时靠它认出是同一篇，改了的话会被当作一篇新的。</span></div>
+    <div class="field"><label for="e-date">这道题出现的时间</label><input type="date" id="e-date" data-ef="appeared" value="${esc(e.appeared)}"></div>
+    <div class="field"><label for="e-brief">Briefing</label><textarea id="e-brief" data-ef="briefing" style="min-height:90px">${esc(e.briefing)}</textarea></div>
+    <div class="field" style="margin-bottom:0"><label>每一段（改题目文字和译文）</label>
+      <span class="hint">删掉或增加段落时，其余段落的熟悉度会保留。原文是中文还是英文会自动识别。</span></div>`;
+  e.segs.forEach((s, i) => {
+    h += `<div class="editseg"><div class="eh"><span>第 ${i + 1} 段</span><button class="btn small ghost danger" data-act="edit-del" data-i="${i}">删除这一段</button></div>
+      <div class="field" style="margin:0"><label for="e-t${i}">原文（题目）</label><textarea id="e-t${i}" data-seg="${i}" data-f="text">${esc(s.text)}</textarea></div>
+      <div class="field" style="margin:0"><label for="e-r${i}">译文（答案）</label><textarea id="e-r${i}" data-seg="${i}" data-f="ref">${esc(s.ref)}</textarea></div></div>`;
+  });
+  h += `<div class="row" style="margin:12px 0"><button class="btn" data-act="edit-add">＋ 添加一段</button></div>
+    ${e.err ? `<p class="err">${esc(e.err)}</p>` : ''}
+    <div class="row"><button class="btn primary" data-act="edit-save">保存修改</button><button class="btn ghost" data-act="home">取消</button></div>
+    <div style="height:40px"></div></main>`;
+  return h;
+}
 function deleteDialog(id){
   const gone = S.dialogs[id];
+  if (gone){
+    S.meta.libRemoved = Object.assign({}, S.meta.libRemoved, {[pkey(gone)]: new Date().toISOString()});   /* auto-sync must not bring it back */
+    persist('meta');
+  }
   if (gone && ghOn()){ S.meta.removed = (S.meta.removed || []).concat(pkey(gone)); persist('meta'); }
   delete S.dialogs[id];
   if (S.meta.lastId === id){ S.meta.lastId = ''; persist('meta'); }
@@ -701,6 +890,14 @@ function contentKey(d){
   return JSON.stringify([d.title || '', d.domain || '', d.source || '', d.briefing || '',
     (d.segs || []).map(s => [s.text, s.ref || '', s.lang])]);
 }
+/* text of a dialog replaced from outside (dialogs.json or the GitHub backup). Returns true when the segment count changed,
+   because then the old ratings no longer line up and are reset. */
+function applyContent(d, c){
+  const keep = d.segs.length === c.segs.length;
+  Object.assign(d, {title:c.title, domain:c.domain, source:c.source, briefing:c.briefing, segs:c.segs});
+  if (!keep){ d.ratings = {}; d.pos = 0; delete d.ratingsAt; }
+  return !keep;
+}
 function safeKey(k){ return typeof k === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(k) && k !== '__proto__'; }
 function hasDialog(k){ return safeKey(k) && Object.prototype.hasOwnProperty.call(S.dialogs, k); }
 function mergeRemote(json){
@@ -709,7 +906,7 @@ function mergeRemote(json){
   else if (json && Array.isArray(json.dialogs)) entries = json.dialogs.map(d => [d && d.id, d]);
   else if (json && json.dialogs && typeof json.dialogs === 'object') entries = Object.entries(json.dialogs);
   else throw new Error('format');
-  const r = {total:entries.length, added:0, updated:0, reset:0, skipped:0};
+  const r = {total:entries.length, added:0, updated:0, reset:0, skipped:0, kept:0};
   const now = new Date().toISOString();
   for (const [key, raw] of entries){
     const c = cleanRemote(raw);
@@ -718,17 +915,16 @@ function mergeRemote(json){
     if (id){
       const d = S.dialogs[id];
       const changed = contentKey(d) !== contentKey(c);
+      let touched = false;
       if (changed){
-        const keep = d.segs.length === c.segs.length;
-        Object.assign(d, c);
-        if (!keep){ d.ratings = {}; d.pos = 0; delete d.ratingsAt; r.reset++; }
-        r.updated++;
+        if (d.lock){ r.kept++; }                       /* edited on this device: the file must not overwrite it */
+        else { if (applyContent(d, c)) r.reset++; d.cedit = now; r.updated++; touched = true; }
       }
-      if (changed || !d.fromFile){ d.fromFile = true; persist(id); }
+      if (touched || !d.fromFile){ d.fromFile = true; persist(id); }
     } else {
       const nid = safeKey(key) ? key : uid8();
       const created = (raw && typeof raw.created === 'string' && !isNaN(new Date(raw.created))) ? raw.created : now;
-      S.dialogs[nid] = Object.assign({}, c, {ratings:{}, pos:0, completions:[], created, fromFile:true});
+      S.dialogs[nid] = Object.assign({}, c, {ratings:{}, pos:0, completions:[], created, cedit:'', fromFile:true});   /* cedit '' = "straight from the file", the lowest priority when backups are compared */
       persist(nid); r.added++;
     }
   }
@@ -742,6 +938,7 @@ function remoteSummary(r){
     ? '已同步：' + [r.added ? '新增 ' + r.added + ' 篇' : '', r.updated ? '更新 ' + r.updated + ' 篇' : ''].filter(Boolean).join('，') + '。'
     : '已经是最新的，共 ' + (r.total - r.skipped) + ' 篇。';
   if (r.reset) m += ' 其中 ' + r.reset + ' 篇段数变了，这几篇的熟悉度已重置。';
+  if (r.kept) m += ' 有 ' + r.kept + ' 篇你在这里改过，没有被 dialogs.json 覆盖。';
   if (r.skipped) m += ' 有 ' + r.skipped + ' 篇格式不对，已跳过（每篇要有 segs 列表，每段要有 text）。';
   return m;
 }
@@ -775,9 +972,10 @@ async function syncRemote(manual){
   remoteBusy = false;
   S.fileErr = bad ? msg : '';
   if (changed && !bad) S.syncNote = msg;
+  if (changed) markLib();                              /* new text from the file: back it up on the next sync */
   if (manual || changed || bad){
     S.remoteMsg = msg;
-    if (S.view !== 'import') render();
+    if (S.view !== 'import' && S.view !== 'edit') render();
   }
 }
 function startRemote(){
@@ -795,16 +993,26 @@ const GH_FILE = 'progress.json';
 let gh = null;
 try { gh = JSON.parse(localStorage.getItem(GH_KEY) || 'null'); } catch(e){}
 if (!gh || !gh.repo || !gh.token) gh = null;
-let ghBusy = false, ghAgain = false, ghTimer = null, ghApplying = false, ghDirty = false;
+let ghBusy = false, ghQueue = null, ghTimer = null, ghApplying = false, ghDirty = false, ghLibDue = true;
+const GH_LIB = 'dialogs.json';                         /* the library backup, same layout as the dialogs.json you can host next to this page */
 function ghOn(){ return !!gh; }
 function ghAuto(){ return !!gh && gh.auto !== false; }   /* automatic unless switched off on this device */
 function pstamp(d){ return d.psync || d.updated; }
+/* When a dialog's TEXT last changed: set on import, edit, or when newer text arrives. '' means "straight from dialogs.json"
+   (lowest priority). Dialogs from before this field existed count from the day they were created. */
+function cstamp(d){ return d.cedit !== undefined ? tms(d.cedit) : (d.fromFile ? 0 : tms(d.created)); }
+/* the text changed on this device: back it up on the next sync */
+function markLib(){ ghLibDue = true; schedulePush(); }
+function clearLibTomb(d){
+  const k = pkey(d);
+  if (S.meta.libRemoved && S.meta.libRemoved[k]){ delete S.meta.libRemoved[k]; persist('meta'); }
+}
 /* anything changed on this device since the last successful sync (survives a page reload) */
 function ghIsDirty(){
   if (!gh) return false;
   if (ghDirty || (S.meta.removed && S.meta.removed.length)) return true;
   const last = tms(gh.lastSync);
-  return Object.values(S.dialogs).some(d => tms(pstamp(d)) > last);
+  return Object.values(S.dialogs).some(d => tms(pstamp(d)) > last || cstamp(d) > last);
 }
 function setGhAuto(on){
   if (!gh) return;
@@ -818,7 +1026,7 @@ function tms(s){ const t = Date.parse(s); return isNaN(t) ? 0 : t; }
 function pkey(d){ return d.source ? 'src:' + d.source : 'title:' + d.title; }
 function progEntry(d){
   return {title:d.title, segs:d.segs.length, ratings:d.ratings || {}, ratingsAt:d.ratingsAt || {}, pos:d.pos || 0,
-    completions:d.completions || [], appeared:d.appeared || '',
+    completions:d.completions || [], appeared:d.appeared || '', plan:planOf(d),
     updated:d.updated, psync:pstamp(d)};
 }
 function segFields(o){ return {ratings:o.ratings || {}, ratingsAt:o.ratingsAt || {}}; }
@@ -879,26 +1087,32 @@ async function ghFetch(method, path, body){
   try { data = await res.json(); } catch(e){}
   return {status:res.status, data};
 }
+/* keep the ● on the "同步到 GitHub" buttons honest without redrawing the page (a redraw would close an open date picker) */
+function refreshDirtyMark(){
+  document.querySelectorAll('[data-act="gh-push"]').forEach(b => { b.textContent = '↑ 同步到 GitHub' + (ghIsDirty() ? ' ●' : ''); });
+}
 function schedulePush(){
   if (!gh || ghApplying) return;
-  ghDirty = true;
+  ghDirty = true; refreshDirtyMark();
   if (!ghAuto()) return;                       /* manual mode: wait for the user to press sync */
   clearTimeout(ghTimer);
   ghTimer = setTimeout(() => { ghTimer = null; syncProgress(false); }, 15000);
 }
-function mergeProgress(rd){
+/* mode: 'both' (automatic), 'pull' (only change this page) or 'push' (only change GitHub's copy) */
+function mergeProgress(rd, mode){
+  const doPull = mode !== 'push', doPush = mode !== 'pull';
   const next = Object.assign(Object.create(null), rd);   /* keeps entries for dialogs this device doesn't have */
   const removed = (S.meta && S.meta.removed) || [];
-  const canApply = S.view !== 'study';
-  let applied = 0, changed = false;
-  removed.forEach(k => { if (k in next){ delete next[k]; changed = true; } });
+  const canApply = S.view !== 'study' && S.view !== 'edit' && doPull;
+  let applied = 0, changed = false, skippedNewer = 0;
+  if (doPush) removed.forEach(k => { if (k in next){ delete next[k]; changed = true; } });
   for (const [id, d] of Object.entries(S.dialogs)){
     const key = pkey(d);
     if (removed.indexOf(key) >= 0) continue;
     const r = next[key];
     const lu = tms(pstamp(d)), ru = r ? tms(r.psync || r.updated) : 0;
     if (!r || (typeof r.segs === 'number' && r.segs !== d.segs.length)){
-      if (lu > ru){ next[key] = progEntry(d); changed = true; }   /* nothing to merge with: this device's copy goes up */
+      if (lu > ru && doPush){ next[key] = progEntry(d); changed = true; }   /* nothing to merge with: this device's copy goes up */
       continue;
     }
     /* Ratings are merged one segment at a time (never whole-entry), so an older or clock-skewed
@@ -906,19 +1120,23 @@ function mergeProgress(rd){
     const rm = mergeSegMap(d.ratings, d.ratingsAt, lu, r.ratings, r.ratingsAt, ru);
     const seg = {ratings:rm.val, ratingsAt:rm.at};
     const oldNotes = 'notes' in r || 'notesAt' in r;   /* typed text is no longer stored anywhere: drop it from older copies */
-    if (lu > ru || oldNotes || jstr(segFields(r)) !== jstr(seg)){
+    const remoteNewer = ru > lu;
+    if (doPush && (lu > ru || oldNotes || jstr(segFields(r)) !== jstr(seg))){
       const ent = lu > ru ? Object.assign(progEntry(d), seg) : Object.assign({}, r, seg);
       delete ent.notes; delete ent.notesAt;
       next[key] = ent;
       changed = true;
     }
+    /* "同步到 GitHub" never overwrites a newer copy on GitHub; it only counts them so the page can say so */
+    if (!doPull && remoteNewer && jstr([Number(r.pos) || 0, r.completions || [], r.appeared || '', r.plan || []]) !== jstr([d.pos || 0, d.completions || [], d.appeared || '', planOf(d)])) skippedNewer++;
     if (!canApply) continue;                          /* never change the screen under the user */
-    const remoteNewer = ru > lu, segChanged = jstr(segFields(d)) !== jstr(seg);
+    const segChanged = jstr(segFields(d)) !== jstr(seg);
     if (!remoteNewer && !segChanged) continue;
     if (remoteNewer){                                 /* position, completions and date come from the newer side as a whole */
       d.pos = Number(r.pos) || 0;
       d.completions = clone(Array.isArray(r.completions) ? r.completions : []);
       if (r.appeared) d.appeared = r.appeared; else delete d.appeared;
+      if (Array.isArray(r.plan)){ const pl = r.plan.filter(x => DATE_RE.test(x)); if (pl.length) d.plan = pl; else delete d.plan; }   /* an older copy without a plan field leaves ours alone */
       if (r.updated) d.updated = r.updated;
       d.psync = r.psync || r.updated;
     }
@@ -926,70 +1144,182 @@ function mergeProgress(rd){
     persist(id); applied++;
   }
   const top = Object.values(S.dialogs).reduce((m, d) => Math.max(m, tms(pstamp(d))), 0);   /* newest stamp this device holds */
-  return {next, applied, changed, top};
+  return {next, applied, changed, top, skippedNewer};
 }
-async function syncProgress(manual){
+/* ---- library backup: dialogs.json in the same repo ----
+   The page keeps a copy of the whole library (the text of every dialog, not the progress) in dialogs.json next to
+   progress.json. Automatic sync only ever ADDS and UPDATES: new or edited dialogs go up, dialogs you did not have come down,
+   and the side whose text changed last wins. It never deletes anything, on either side; a dialog you deleted here is not
+   brought back by the automatic sync. The two buttons are explicit: "同步到网页" reads everything from GitHub (that is
+   also how to bring back something you deleted), "同步到 GitHub" writes this page's library up. */
+function libEntry(d){
+  return {title:d.title, domain:d.domain || '', source:d.source || '', briefing:d.briefing || '',
+    segs:d.segs.map(s => ({text:s.text, ref:s.ref || '', lang:s.lang})),
+    created:d.created || '', cedit:new Date(cstamp(d)).toISOString(), lock:!!d.lock};
+}
+function mergeLibrary(remote, mode){
+  const doPush = mode !== 'pull', doPull = mode !== 'push';
+  const canApply = S.view !== 'study' && S.view !== 'edit';          /* never change the dialog you are looking at */
+  const rd = (remote && remote.dialogs && typeof remote.dialogs === 'object' && !Array.isArray(remote.dialogs)) ? remote.dialogs : {};
+  const out = Object.assign({}, rd);
+  const byKey = Object.create(null);
+  for (const [rid, raw] of Object.entries(rd)){ const c = cleanRemote(raw); if (c) byKey[pkey(c)] = {rid, raw, c}; }
+  const tomb = S.meta.libRemoved || {};
+  const r = {added:0, updated:0, restored:0, pushedNew:0, pushedUpd:0, skippedDeleted:0, changed:false, out, body:null};
+  const seen = new Set();
+  for (const [id, d] of Object.entries(S.dialogs)){
+    const key = pkey(d); seen.add(key);
+    const m = byKey[key];
+    if (!m){
+      if (doPush){
+        const rid = (safeKey(id) && !(id in out)) ? id : uid8();
+        out[rid] = libEntry(d); r.pushedNew++; r.changed = true;
+      }
+      continue;
+    }
+    if (contentKey(d) === contentKey(m.c)) continue;
+    const ls = cstamp(d), rs = tms(m.raw.cedit);
+    if (ls > rs){
+      if (doPush){ out[m.rid] = Object.assign({}, m.raw, libEntry(d)); r.pushedUpd++; r.changed = true; }
+    } else if (rs > ls){
+      if (doPull && canApply){
+        applyContent(d, m.c);
+        d.cedit = typeof m.raw.cedit === 'string' ? m.raw.cedit : '';
+        if (m.raw.lock) d.lock = true; else delete d.lock;
+        persist(id); r.updated++;
+      }
+    }                                                                  /* same time, different text: leave both as they are */
+  }
+  if (doPull){
+    for (const key of Object.keys(byKey)){
+      if (seen.has(key)) continue;
+      const m = byKey[key];
+      if (tomb[key]){
+        if (mode === 'both'){ r.skippedDeleted++; continue; }          /* automatic sync does not undo a delete */
+        r.restored++;
+      }
+      const nid = (safeKey(m.rid) && !hasDialog(m.rid)) ? m.rid : uid8();
+      const created = (typeof m.raw.created === 'string' && !isNaN(new Date(m.raw.created))) ? m.raw.created : new Date().toISOString();
+      S.dialogs[nid] = Object.assign({}, m.c, {ratings:{}, pos:0, completions:[], created,
+        cedit:typeof m.raw.cedit === 'string' ? m.raw.cedit : '', lock:!!m.raw.lock});
+      if (!S.dialogs[nid].lock) delete S.dialogs[nid].lock;
+      persist(nid); r.added++;
+    }
+  }
+  if (S.meta.libRemoved){                                              /* forget a delete once the dialog is back, or after a year */
+    const old = Date.now() - 365 * 86400000; let drop = false;
+    for (const k of Object.keys(S.meta.libRemoved)){
+      if (seen.has(k) || (doPull && mode !== 'both' && byKey[k]) || tms(S.meta.libRemoved[k]) < old){ delete S.meta.libRemoved[k]; drop = true; }
+    }
+    if (drop) persist('meta');
+  }
+  r.body = Object.assign({}, remote, {app:'ccl-notebook', version:1, updated:new Date().toISOString(), dialogs:out});
+  return r;
+}
+
+/* One GET, merge, PUT round trip for a file in the repo; retried when GitHub says the file changed in the meantime.
+   merge(remoteObject, exists) returns {changed, body, ...}; body is what gets written when changed is true. */
+async function ghRoundTrip(file, label, merge){
+  const path = '/repos/' + gh.repo + '/contents/' + file;
+  const ms = [];
+  for (let attempt = 0; attempt < 3; attempt++){
+    const got = await ghFetch('GET', path);
+    let remote = {}, sha = null;
+    if (got.status === 200 && got.data && got.data.encoding === 'base64' && typeof got.data.content === 'string'){
+      sha = got.data.sha;
+      try { remote = JSON.parse(b64dec(got.data.content)) || {}; }
+      catch(e){ throw ghFail('GitHub 上的 ' + file + ' 读不出来，可能被改坏了。'); }
+    } else if (got.status === 404){
+      const rp = await ghFetch('GET', '/repos/' + gh.repo);
+      if (rp.status !== 200) throw ghHttp(rp.status);          /* repo not reachable */
+    } else if (got.status === 200){
+      throw ghFail(file + ' 太大，GitHub 没有直接返回内容。');
+    } else throw ghHttp(got.status);
+    ghApplying = true;
+    let m; try { m = merge(remote, !!sha); } finally { ghApplying = false; }
+    ms.push(m);
+    if (!m.changed) return {ms, pushed:false};
+    const stamp = new Date().toISOString();
+    const put = await ghFetch('PUT', path, {
+      message: label + ' ' + stamp.slice(0, 16).replace('T', ' '),
+      content: b64enc(JSON.stringify(m.body, null, 1)),
+      sha: sha || undefined
+    });
+    if (put.status === 200 || put.status === 201) return {ms, pushed:true};
+    if (put.status === 409 || put.status === 422){
+      if (attempt === 2) throw ghFail('同时有别的设备在写，这次没有成功，稍后会自动再试。', true);
+      continue;
+    }
+    throw ghHttp(put.status);
+  }
+  return {ms, pushed:false};
+}
+/* mode: 'both' = automatic (read what is new and write what changed), 'pull' = 同步到网页 (GitHub → this page only),
+   'push' = 同步到 GitHub (this page → GitHub only). */
+async function syncProgress(manual, mode){
+  mode = mode || 'both';
   if (!gh) return;
-  if (ghBusy){ ghAgain = true; return; }
-  ghBusy = true; clearTimeout(ghTimer); ghTimer = null; ghDirty = false;
-  let applied = 0, pushed = false, err = '', retry = false, top = 0;
+  if (ghBusy){ if (!ghQueue || manual) ghQueue = {manual:!!manual, mode}; return; }
+  ghBusy = true; clearTimeout(ghTimer); ghTimer = null;
+  if (mode !== 'pull') ghDirty = false;
+  let applied = 0, skippedNewer = 0, pushedProg = false, err = '', retry = false, top = 0;
+  const lib = {added:0, updated:0, restored:0, pushed:0, skippedDeleted:0, ran:false};
   const startedAt = new Date().toISOString();
   try {
-    for (let attempt = 0; attempt < 3; attempt++){
-      const path = '/repos/' + gh.repo + '/contents/' + GH_FILE;
-      const got = await ghFetch('GET', path);
-      let remote = {}, sha = null;
-      if (got.status === 200 && got.data && got.data.encoding === 'base64' && typeof got.data.content === 'string'){
-        sha = got.data.sha;
-        try { remote = JSON.parse(b64dec(got.data.content)) || {}; }
-        catch(e){ throw ghFail('GitHub 上的 progress.json 读不出来，可能被改坏了。'); }
-      } else if (got.status === 404){
-        const rp = await ghFetch('GET', '/repos/' + gh.repo);
-        if (rp.status !== 200) throw ghHttp(rp.status);          /* repo not reachable */
-      } else if (got.status === 200){
-        throw ghFail('progress.json 太大，GitHub 没有直接返回内容。');
-      } else throw ghHttp(got.status);
-      const rd = (remote && typeof remote.dialogs === 'object' && remote.dialogs) ? remote.dialogs : {};
-      ghApplying = true;
-      let m; try { m = mergeProgress(rd); } finally { ghApplying = false; }
-      applied += m.applied; top = m.top;
-      if (!m.changed) break;
-      if (!sha && !Object.keys(m.next).length) break;
-      const stamp = new Date().toISOString();
-      const put = await ghFetch('PUT', path, {
-        message: 'sync progress ' + stamp.slice(0, 16).replace('T', ' '),
-        content: b64enc(JSON.stringify({app:'ccl-notebook-progress', version:1, updated:stamp, dialogs:m.next}, null, 1)),
-        sha: sha || undefined
+    /* 1. library text first, so the progress below lines up with the right segments */
+    if (manual || mode !== 'both' || ghLibDue){
+      const lr = await ghRoundTrip(GH_LIB, 'sync library', (remote, exists) => {
+        const r = mergeLibrary(remote, mode);
+        if (!exists && !Object.keys(r.out).length) r.changed = false;
+        return r;
       });
-      if (put.status === 200 || put.status === 201){ pushed = true; break; }
-      if (put.status === 409 || put.status === 422){
-        if (attempt === 2) throw ghFail('同时有别的设备在写进度，这次没有成功，稍后会自动再试。', true);
-        continue;
-      }
-      throw ghHttp(put.status);
+      lib.ran = true; ghLibDue = false;
+      lr.ms.forEach(r => { lib.added += r.added; lib.updated += r.updated; lib.restored += r.restored; lib.skippedDeleted = Math.max(lib.skippedDeleted, r.skippedDeleted); });
+      const last = lr.ms[lr.ms.length - 1];
+      if (lr.pushed && last) lib.pushed = last.pushedNew + last.pushedUpd;
     }
-    if (S.meta.removed && S.meta.removed.length){ S.meta.removed = []; persist('meta'); }
-    if (applied && S.view !== 'study'){
+    /* 2. progress */
+    const pr = await ghRoundTrip(GH_FILE, 'sync progress', (remote, exists) => {
+      const rd = (remote && typeof remote.dialogs === 'object' && remote.dialogs) ? remote.dialogs : {};
+      const m = mergeProgress(rd, mode);
+      top = m.top;
+      if (!exists && !Object.keys(m.next).length) m.changed = false;
+      m.body = {app:'ccl-notebook-progress', version:1, updated:new Date().toISOString(), dialogs:m.next};
+      return m;
+    });
+    pr.ms.forEach(m => { applied += m.applied; });
+    skippedNewer = pr.ms.length ? pr.ms[pr.ms.length - 1].skippedNewer : 0;
+    pushedProg = pr.pushed;
+    if (mode !== 'pull' && S.meta.removed && S.meta.removed.length){ S.meta.removed = []; persist('meta'); }
+    if ((applied || lib.added || lib.updated) && S.view !== 'study'){
       const best = Object.entries(S.dialogs).sort((a, b) => tms(b[1].updated) - tms(a[1].updated))[0];
-      if (best){ S.meta.lastId = best[0]; persist('meta'); }
+      if (best && applied){ S.meta.lastId = best[0]; persist('meta'); }
     }
     const t = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
     const bits = [];
     if (applied) bits.push('取回了 ' + applied + ' 篇的进度');
-    if (pushed) bits.push('已上传最新进度');
-    S.ghMsg = t + ' 已同步' + (bits.length ? '：' + bits.join('，') : '，已经是最新的') + '。';
+    if (pushedProg) bits.push('已上传最新进度');
+    if (lib.added || lib.updated) bits.push('题库' + [lib.added ? '新增 ' + lib.added + ' 篇' : '', lib.updated ? '更新 ' + lib.updated + ' 篇' : ''].filter(Boolean).join('、'));
+    if (lib.restored) bits.push('其中恢复了 ' + lib.restored + ' 篇之前删掉的');
+    if (lib.pushed) bits.push('题库备份已上传 ' + lib.pushed + ' 篇');
+    let head = mode === 'pull' ? '已从 GitHub 读取到这个网页' : mode === 'push' ? '已保存到 GitHub' : '已同步';
+    S.ghMsg = t + ' ' + head + (bits.length ? '：' + bits.join('，') : '，已经是最新的') + '。';
+    if (skippedNewer) S.ghMsg += ' 有 ' + skippedNewer + ' 篇 GitHub 上的进度更新，没有被覆盖；想用 GitHub 上的请点“同步到网页”。';
+    if (lib.skippedDeleted) S.ghMsg += ' 有 ' + lib.skippedDeleted + ' 篇你删掉的题还在 GitHub 备份里，没有自动恢复；要找回请点“同步到网页”。';
     S.ghErr = '';
-    if (gh){ gh.lastSync = new Date(Math.max(Date.parse(startedAt), top)).toISOString(); try { localStorage.setItem(GH_KEY, JSON.stringify(gh)); } catch(e){} }
+    if (gh && mode !== 'pull'){ gh.lastSync = new Date(Math.max(Date.parse(startedAt), top)).toISOString(); try { localStorage.setItem(GH_KEY, JSON.stringify(gh)); } catch(e){} }
     if (manual) S.syncNote = S.ghMsg;
   } catch(e){
     err = (e && e.ghMsg) || '连不上 GitHub，请检查网络后再试。';
     retry = e && e.ghMsg ? !!e.retry : true;
-    S.ghErr = err; S.ghMsg = err; ghDirty = true;
+    S.ghErr = err; S.ghMsg = err; if (mode !== 'pull') ghDirty = true;
+    if (manual) S.syncNote = '';
   }
   ghBusy = false;
+  refreshDirtyMark();
   if (retry && err && ghAuto()){ ghTimer = setTimeout(() => { ghTimer = null; syncProgress(false); }, 60000); }
-  if ((manual || applied || err) && S.view !== 'import' && S.view !== 'study') render();
-  if (ghAgain){ ghAgain = false; setTimeout(() => syncProgress(false), 500); }
+  if ((manual || applied || lib.added || lib.updated || err) && S.view !== 'import' && S.view !== 'study' && S.view !== 'edit') render();
+  if (ghQueue){ const q = ghQueue; ghQueue = null; setTimeout(() => syncProgress(q.manual, q.mode), 500); }
 }
 async function saveGh(){
   const repo = (S.ghRepo || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
@@ -1015,16 +1345,17 @@ async function saveGh(){
   syncProgress(true);
 }
 function ghSettingsHTML(){
-  let h = `<div class="f"><label>进度同步（GitHub）</label>
-    <span class="hint">把熟悉度、学习位置和学完次数，自动保存到你自己仓库里的 progress.json，手机和电脑共用。建议用私有仓库。令牌只保存在这台设备的浏览器里。</span>`;
+  let h = `<div class="f"><label>进度和题库同步（GitHub）</label>
+    <span class="hint">把熟悉度、学习位置、学完次数，以及整个题库（每篇的原文和译文），保存到你自己仓库里的 progress.json 和 dialogs.json，手机和电脑共用，也是题库的备份。建议用私有仓库。令牌只保存在这台设备的浏览器里。</span>`;
   if (gh){
     h += `<span class="hint">已连接：${esc(gh.repo)}</span>`;
-    if (gh.pub) h += `<span class="hint" style="color:var(--margin)">这个仓库是公开的，你的学习进度任何人都能看到。</span>`;
+    if (gh.pub) h += `<span class="hint" style="color:var(--margin)">这个仓库是公开的，你的学习进度和题库内容任何人都能看到。</span>`;
     h += `<label class="check"><input type="checkbox" id="gh-auto"${ghAuto() ? ' checked' : ''}>自动同步</label>
       <span class="hint">${ghAuto()
-        ? '学习时，改动后约 15 秒自动上传；离开页面或回到题库时也会上传；打开页面时自动取回。'
-        : '已关闭：只有你点“立即同步”（这里，或题库页的“同步进度”）才会上传和取回。' + (ghIsDirty() ? '现在有改动还没上传。' : '')}</span>`;
-    h += `<div class="row"><button class="btn small" data-act="gh-sync">立即同步</button><button class="btn small ghost" data-act="gh-off">断开</button></div>`;
+        ? '学习时，改动后约 15 秒自动上传；离开页面或回到题库时也会上传；打开页面时自动取回。新导入、改过的题会自动备份上去，别处新增的题也会自动取回。自动同步不会删题：你在这里删掉的题，不会被自动恢复，也不会从备份里删除。'
+        : '已关闭：只有你点下面的按钮才会同步。' + (ghIsDirty() ? '现在有改动还没上传。' : '')}</span>`;
+    h += `<div class="row"><button class="btn small" data-act="gh-pull">↓ 同步到网页</button><button class="btn small" data-act="gh-push">↑ 同步到 GitHub${ghIsDirty() ? ' ●' : ''}</button><button class="btn small ghost" data-act="gh-off">断开</button></div>
+      <span class="hint">“同步到网页”：把 GitHub 上的进度和题库读到这个网页，删掉的题也会被找回来，不会改 GitHub。“同步到 GitHub”：把这个网页上的进度和题库存到 GitHub，不会覆盖 GitHub 上更新的进度，也不会改这个网页。</span>`;
   } else {
     h += `<input type="text" id="gh-repo" placeholder="用户名/仓库名" value="${esc(S.ghRepo)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="仓库名">
       <input type="password" id="gh-token" placeholder="粘贴 GitHub 令牌" value="${esc(S.ghToken)}" autocomplete="off" aria-label="GitHub 令牌">
@@ -1104,8 +1435,8 @@ function viewHome(){
   const last = S.meta.lastId && S.dialogs[S.meta.lastId] ? Object.assign({id:S.meta.lastId}, S.dialogs[S.meta.lastId]) : null;
   const totalDone = list.reduce((a,d) => a + ((d.completions||[]).length), 0);
   let h = topBar('', '<span class="brand">Design Text</span>',
-    `<button class="iconbtn" data-act="settings" aria-label="设置">设置</button>`);
-  h += '<main class="wrap">' + noticeHTML();
+    `<button class="iconbtn" data-act="calendar" aria-label="学习日历">日历</button><button class="iconbtn" data-act="settings" aria-label="设置">设置</button>`);
+  h += '<main class="wrap">' + noticeHTML() + todayCardHTML();
   if (!list.length){
     h += `<section class="empty"><h2>先导入第一篇对话</h2>
       <p>从 CCL小猫复制整篇对话（标题、Briefing、每段原文和括号里的译文），粘贴进来就能开始练。</p>
@@ -1121,7 +1452,11 @@ function viewHome(){
   }
   h += `<div class="row" style="justify-content:space-between;margin-top:18px">
       <span class="summary" style="margin:0">共 ${list.length} 篇，累计学完 ${totalDone} 遍</span>
-      <span class="row" style="gap:8px">${ghOn() && !ghAuto() ? `<button class="btn" data-act="gh-sync-home">同步进度${ghIsDirty() ? ' ●' : ''}</button>` : ''}<button class="btn" data-act="import">导入对话</button></span></div>`;
+      <span class="row" style="gap:8px">${ghOn() ? `<button class="btn" data-act="gh-pull">↓ 同步到网页</button><button class="btn" data-act="gh-push">↑ 同步到 GitHub${ghIsDirty() ? ' ●' : ''}</button>` : ''}<button class="btn" data-act="import">导入对话</button></span></div>`;
+  const by = SORTS[prefs.sortBy] ? prefs.sortBy : 'recent';
+  h += `<div class="sortbar"><label for="sortby">排序</label>
+    <select id="sortby" data-sort="by">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${k === by ? ' selected' : ''}>${v}</option>`).join('')}</select>
+    <button class="btn small ghost" data-act="sort-dir" aria-label="切换排序方向">${prefs.sortDir === 'asc' ? '↑ ' + SORT_DIR_LABEL[by][0] : '↓ ' + SORT_DIR_LABEL[by][1]}</button></div>`;
   h += '<ul class="list" style="margin-top:12px">';
   for (const d of list){
     const c = ratingCounts(d);
@@ -1134,7 +1469,7 @@ function viewHome(){
       </button>
       <div class="tools"><label class="dateline">出现时间<input type="date" value="${esc(appearedOf(d))}" data-appeared="${esc(d.id)}" aria-label="出现时间"></label>${S.confirmDel === d.id
         ? `<span class="counter" style="white-space:normal;text-align:right;font-size:.85rem">${d.fromFile ? '删除后进度会清空。它还在 dialogs.json 里，下次打开页面会再出现。' : '删除后进度也会清空'}</span><button class="btn small ghost" data-act="cancel-del">取消</button><button class="btn small danger" data-act="del" data-id="${esc(d.id)}">确认删除</button>`
-        : `<button class="btn small ghost" data-act="ask-del" data-id="${esc(d.id)}">删除</button>`}</div>
+        : `<button class="btn small ghost" data-act="edit" data-id="${esc(d.id)}">编辑</button><button class="btn small ghost" data-act="ask-del" data-id="${esc(d.id)}">删除</button>`}</div>
     </li>`;
   }
   return h + '</ul><div style="height:40px"></div></main>';
@@ -1143,6 +1478,14 @@ function viewHome(){
 function viewImport(){
   const p = S.parsed;
   let h = topBar(`<button class="iconbtn" data-act="home" aria-label="返回题库">← 题库</button>`, '导入对话');
+  if (S.saved){
+    const sv = S.saved;
+    return h + `<main class="wrap"><section class="done"><h2 class="ok">✓ ${sv.updated ? '已更新' : '已保存'}</h2>
+      <p>《${esc(sv.title)}》，共 ${sv.n} 段，出现时间 ${esc(sv.date)}。${ghOn() && ghAuto() ? '稍后会自动备份到 GitHub。' : ''}</p>
+      <div class="row"><button class="btn primary" data-act="import-more">继续导入</button>
+        <button class="btn" data-act="home">回题库</button>
+        <button class="btn ghost" data-act="open" data-id="${esc(sv.id)}">马上练习</button></div></section></main>`;
+  }
   h += `<main class="wrap">
     <div class="field"><label for="imp-text">粘贴整篇对话</label>
     <span class="hint">直接从 CCL小猫复制，标题、Source、Briefing、编号段落和括号译文都会自动识别。</span>
@@ -1154,12 +1497,15 @@ function viewImport(){
     const ex = findExisting(p);
     h += `<section class="preview">
       <div class="field" style="margin-top:0"><label for="imp-title">标题</label><input type="text" id="imp-title" value="${esc(p.title)}"></div>
+      <div class="field" style="margin-top:0"><label for="imp-date">这道题出现的时间</label>
+        <input type="date" id="imp-date" value="${esc(S.impDate || ymd(new Date().toISOString()))}">
+        <span class="hint">默认是今天（导入的这一天），可以改成考试或练习那天。</span></div>
       <div>识别到 <b>${p.segs.length}</b> 段${p.briefing ? '，含 Briefing' : ''}${missing ? `，<span class="err">${missing} 段没有找到译文</span>` : ''}</div>
       <ol>${p.segs.map(s => `<li>${esc(s.text)}<br><span class="ref">${esc(s.ref) || '（无译文）'}</span></li>`).join('')}</ol>
     </section>
     <div class="row">${ex
       ? `<button class="btn primary" data-act="save-import">更新已有的这篇</button><button class="btn" data-act="save-new">另存为新的一篇</button>`
-      : `<button class="btn primary" data-act="save-import">保存并开始练习</button>`}</div>
+      : `<button class="btn primary" data-act="save-import">保存</button>`}</div>
     ${ex ? `<p class="counter" style="margin-top:8px;white-space:normal">题库里已经有这篇。更新时如果段数不变，熟悉度和进度都会保留。</p>` : ''}`;
   }
   return h + '<div style="height:40px"></div></main>';
@@ -1171,8 +1517,8 @@ function viewStudy(){
   const n = d.segs.length;
   const list = navList(d);
   const weakN = weakList(d).length;
-  let h = topBar(`<button class="iconbtn" data-act="home" aria-label="返回题库">← 题库</button>`, esc(d.title),
-    `<span class="counter">${S.finish ? '完成' : (S.idx+1) + ' / ' + n}</span>`);
+  let h = topBar(`<button class="iconbtn" data-act="back" aria-label="返回${backLabel()}">← ${backLabel()}</button>`, esc(d.title),
+    `<span class="counter">${S.finish ? '完成' : (S.idx+1) + ' / ' + n}</span><button class="iconbtn" data-act="edit" data-id="${esc(S.cur)}" aria-label="编辑这篇">编辑</button>`);
   h += '<main class="wrap">' + (S.syncErr ? `<p class="notice syncerr">${esc(S.syncErr)}</p>` : '')
     + (S.readMsg && !reader.on ? `<p class="notice">${esc(S.readMsg)}</p>` : '');
   h += '<div class="strip" role="navigation" aria-label="段落">' + d.segs.map((s,i) => {
@@ -1211,12 +1557,13 @@ function viewStudy(){
     <div class="ansbar">${S.hint < 4
       ? `<button class="btn" data-act="hint">${S.hint === 0 ? '给点提示' : S.hint < 3 ? '再多一点' : '看完整答案'}<span class="counter" style="margin-left:6px;font-weight:400">${S.hint}/4</span></button>
          <button class="btn ghost" data-act="reveal">直接看答案</button>`
-      : `<button class="btn ghost" data-act="hide-ans">遮住答案再试一次</button>`}</div>
+      : `<button class="btn ghost" data-act="hide-ans">遮住答案再试一次</button>`}
+      ${synth && s.ref && S.hint > 0 ? `<button class="btn small ghost" data-act="toggle-tap" aria-pressed="${prefs.tapWord !== false}" style="flex:none;min-width:0">点词发音：${prefs.tapWord !== false ? '开' : '关'}</button>` : ''}</div>
   </article>`;
   const cur = (d.ratings && d.ratings[S.idx]) || 0;
   h += `<section class="rate"><div class="q">这一段你现在的熟悉度？${prefs.autoNext ? '选完自动进入下一段。' : ''}</div>
-    <div class="rgrid">${LEVELS.map(x => `<button class="rbtn${cur===x.l?' on':''}" data-act="rate" data-l="${x.l}" aria-pressed="${cur===x.l}"><i style="background:var(--r${x.l})"></i>${x.name}</button>`).join('')}</div></section>
-    <p class="keys">键盘：空格 播放，H 提示，A 看答案，1–4 评分，← → 切换段落</p>
+    <div class="rgrid">${LEVELS.map(x => `<button class="rbtn${cur===x.l?' on':''}" data-act="rate" data-l="${x.l}" aria-pressed="${cur===x.l}"><i style="background:var(--r${x.l})"></i>${x.name}<span class="kb">${x.l}</span></button>`).join('')}</div></section>
+    <p class="keys">键盘：空格 播放，H 提示，A 显示/隐藏答案，C 清空我的译文，1–4 选熟悉度，← → 切换段落。在输入框里打字时，先按 Alt 再按同样的键（如 Alt+A、Alt+1），或按 Esc 退出输入框。${synth ? '点答案里的单词可以听发音。' : ''}</p>
     <div class="spacer"></div></main>`;
   const k = list.indexOf(S.idx);
   h += `<nav class="foot"><div class="wrap">
@@ -1231,13 +1578,32 @@ function typingHTML(s){
   const lang = s.lang === 'zh' ? 'en' : 'zh-CN';   /* the answer is in the other language */
   return `<div class="typing"><div class="trow">
       <span class="tl">${open ? '我的译文（换题自动清空）' : (v ? '我的译文（已输入）' : '')}</span>
-      <button class="btn small ghost" data-act="toggle-type" aria-expanded="${open}">${open ? '收起输入框' : '✎ 打开输入框'}</button></div>
+      <span class="row" style="gap:6px">${open ? '<button class="btn small ghost" data-act="clear-draft">清空</button>' : ''}<button class="btn small ghost" data-act="toggle-type" aria-expanded="${open}">${open ? '收起输入框' : '✎ 打开输入框'}</button></span></div>
     ${open ? `<textarea id="note" rows="3" lang="${lang}" spellcheck="false" autocomplete="off" placeholder="先自己打出译文，想不起来再点提示。">\n${esc(v)}</textarea>` : ''}</div>`;
+}
+/* Words in the answer can be tapped to hear them (switchable). English words work at every hint level;
+   Chinese only once the whole answer is shown, because earlier it is just letters and blanks. */
+const segZh = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter('zh-CN', {granularity:'word'}) : null;
+function wordSplit(text){
+  if (HAN.test(text)){
+    if (segZh) return [...segZh.segment(text)].map(x => ({t:x.segment, w:!!x.isWordLike}));
+    return [...text].map(c => ({t:c, w:!PUNCT.test(c)}));
+  }
+  return text.split(/(\s+)/).map(p => ({t:p, w:/[A-Za-z0-9\u00C0-\u024F]/.test(p)}));
+}
+function wordBtn(tok){
+  if (HAN.test(tok)) return `<button class="w" data-act="say-word" data-w="${esc(tok)}" aria-label="发音：${esc(tok)}">${esc(tok)}</button>`;
+  const m = tok.match(/^(\W*)([\s\S]*?)(\W*)$/);
+  return esc(m[1]) + `<button class="w" data-act="say-word" data-w="${esc(m[2])}" aria-label="发音：${esc(m[2])}">${esc(m[2])}</button>` + esc(m[3]);
 }
 function answerHTML(s){
   if (!s.ref) return '<span class="ph">这一段没有导入译文。</span>';
   if (S.hint === 0) return '<span class="ph">先自己翻一遍，想不起来再点提示。</span>';
-  return hintPieces(s.ref, S.hint).map(p => p.h ? `<span class="m">${esc(p.t)}</span>` : esc(p.t)).join('');
+  const tap = prefs.tapWord !== false && synth && (S.hint >= 4 || !HAN.test(s.ref));
+  return hintPieces(s.ref, S.hint).map(p => {
+    if (p.h) return `<span class="m">${esc(p.t)}</span>`;
+    return tap ? wordSplit(p.t).map(x => x.w ? wordBtn(x.t) : esc(x.t)).join('') : esc(p.t);
+  }).join('');
 }
 function finishHTML(d){
   const c = ratingCounts(d);
@@ -1247,7 +1613,7 @@ function finishHTML(d){
     <div class="legend">${[4,3,2,1].map(l => `<span><i style="background:var(--r${l})"></i>${LEVELS[l-1].name} ${c[l]}</span>`).join('')}${c[0] ? `<span><i style="background:var(--r0)"></i>未评 ${c[0]}</span>` : ''}</div>`;
   if (S.stamped){
     h += `<div class="stamp">已记录：这是第 ${done} 遍</div>
-      <div class="row"><button class="btn primary" data-act="home">回题库</button>
+      <div class="row"><button class="btn primary" data-act="back">回${backLabel()}</button>
       ${weakN ? `<button class="btn" data-act="restart-weak">只练不熟的 ${weakN} 段</button>` : ''}
       <button class="btn ghost" data-act="undo-stamp">撤销这次记录</button></div>`;
   } else {
@@ -1283,11 +1649,12 @@ function viewSettings(){
   }
   h += `<div class="f"><label class="check"><input type="checkbox" data-pref="hideSource"${prefs.hideSource ? ' checked' : ''}>默认隐藏原文，先听再看</label></div>
     <div class="f"><label class="check"><input type="checkbox" data-pref="autoNext"${prefs.autoNext ? ' checked' : ''}>评完熟悉度自动进入下一段</label></div>
+    <div class="f"><label class="check"><input type="checkbox" data-pref="tapWord"${prefs.tapWord !== false ? ' checked' : ''}>点答案里的单词可以听发音</label></div>
     <div class="f"><label>进度保存</label><span class="hint">${S.mode === 'local'
       ? '目前只保存在这台设备的浏览器里。'
       : '保存在你的 Claude 账号里，手机和电脑打开同一个页面就能同步。'} 声音和语速是每台设备单独设置的。</span></div>
     <div class="f"><label>内容同步</label>
-      <span class="hint">打开页面时会读取放在一起的 dialogs.json：新的对话自动加进题库，已有的对话只更新文字，你的熟悉度和进度不会动。</span>
+      <span class="hint">打开页面时会读取放在一起的 dialogs.json：新的对话自动加进题库，已有的对话只更新文字，你的熟悉度和进度不会动。你在这里编辑或更新过的对话不会被它覆盖。</span>
       <div class="row"><button class="btn small" data-act="sync-file">立即同步</button></div>
       ${S.remoteMsg ? `<span class="hint">${esc(S.remoteMsg)}</span>` : ''}</div>
     ${ghSettingsHTML()}
@@ -1300,15 +1667,123 @@ function viewSettings(){
   return h;
 }
 
+/* ---------- calendar view ---------- */
+function backLabel(){ return S.back === 'calendar' ? '日历' : '题库'; }
+function dayTitle(date){
+  const dt = dateFromStr(date);
+  return (dt.getMonth() + 1) + ' 月 ' + dt.getDate() + ' 日 ' + WEEK[dt.getDay()];
+}
+function chipHTML(d, date){
+  const done = doneOn(d, date), late = !done && date < todayStr();
+  return `<span class="chip${done ? ' done' : ''}${late ? ' late' : ''}" draggable="true" data-drag="${esc(d.id)}" data-from="${date}" title="${esc(d.title)}${done ? '（已学完）' : late ? '（还没学完）' : ''}">${done ? '✓ ' : ''}${esc(d.title)}</span>`;
+}
+function poolHTML(){
+  const c = S.cal, q = (c.q || '').trim().toLowerCase();
+  const sel = c.sel;
+  const list = sortedDialogs().filter(d => !q || (d.title + ' ' + (d.domain || '')).toLowerCase().indexOf(q) >= 0);
+  if (!list.length) return `<span class="hint">${q ? '没有匹配的题目。' : '题库是空的。'}</span>`;
+  return list.map(d => {
+    const on = planOf(d).indexOf(sel) >= 0;
+    return `<span class="chip${on ? ' on' : ''}" draggable="true" data-drag="${esc(d.id)}" data-act="plan-toggle" data-id="${esc(d.id)}" role="button" tabindex="0" title="${on ? '已安排在所选日期，点一下移出' : '点一下加入所选日期，或拖到日历格子里'}">${on ? '✓ ' : ''}${esc(d.title)}</span>`;
+  }).join('');
+}
+function dayPanelHTML(){
+  const date = S.cal.sel, today = todayStr();
+  const items = plannedOn(date);
+  let h = `<section class="daypanel" aria-live="polite"><h2>${dayTitle(date)}${date === today ? '<span class="tag">今天</span>' : date < today ? '<span class="tag">已过去</span>' : ''}</h2>`;
+  if (!items.length){
+    h += `<p class="hint">这一天还没有安排。把题库里的题目拖到日历格子里，或者选中这一天后点一下题目加入。</p>`;
+  } else {
+    h += '<ul class="plist">' + items.map(d => {
+      const done = doneOn(d, date), n = d.segs.length, c = ratingCounts(d);
+      const status = done ? '<span class="ok">✓ 这天学完了</span>'
+        : (date < today ? '<span class="late-t">没学完</span>' : '') ;
+      const prog = d.pos > 0 ? `学到第 ${Math.min(d.pos + 1, n)} / ${n} 段` : `${n} 段`;
+      return `<li class="prow"><div class="pt"><b>${esc(d.title)}</b>${d.domain ? `<span class="tag">${esc(d.domain)}</span>` : ''}
+        <div class="facts"><span>${prog}</span><span>学完 ${(d.completions || []).length} 遍</span>${status}</div>${barHTML(d)}</div>
+        <div class="row">
+          <button class="btn small primary" data-act="plan-open" data-id="${esc(d.id)}">${done ? '再学一遍' : d.pos > 0 ? '继续学习' : '开始学习'}</button>
+          ${d.pos > 0 ? `<button class="btn small" data-act="plan-open" data-id="${esc(d.id)}" data-mode="start">从头开始</button>` : ''}
+          ${c[1] + c[2] ? `<button class="btn small" data-act="plan-open" data-id="${esc(d.id)}" data-mode="weak">只练不熟 ${c[1] + c[2]} 段</button>` : ''}
+          <button class="btn small ghost" data-act="plan-del" data-id="${esc(d.id)}" data-date="${date}">移出这天</button></div></li>`;
+    }).join('') + '</ul>';
+  }
+  return h + '</section>';
+}
+function viewCalendar(){
+  const c = S.cal, today = todayStr();
+  const lead = (new Date(c.y, c.m, 1).getDay() + 6) % 7;           /* weeks start on Monday */
+  const days = new Date(c.y, c.m + 1, 0).getDate();
+  const total = Math.ceil((lead + days) / 7) * 7;
+  const byDay = {};
+  Object.entries(S.dialogs).forEach(([id, d]) => planOf(d).forEach(x => { (byDay[x] = byDay[x] || []).push(Object.assign({id}, d)); }));
+  const unplanned = Object.values(S.dialogs).filter(d => !planOf(d).length).length;
+  let h = topBar(`<button class="iconbtn" data-act="home" aria-label="返回题库">← 题库</button>`, '学习日历',
+    `<button class="btn small" data-act="cal-today">今天</button>`);
+  h += '<main class="wrap">' + noticeHTML();
+  h += `<div class="calnav"><button class="btn small" data-act="cal-prev" aria-label="上个月">‹</button>
+    <b>${c.y} 年 ${c.m + 1} 月</b><button class="btn small" data-act="cal-next" aria-label="下个月">›</button></div>`;
+  h += '<div class="calgrid" role="grid">' + ['一','二','三','四','五','六','日'].map(w => `<div class="calhead">${w}</div>`).join('');
+  for (let i = 0; i < total; i++){
+    const dt = new Date(c.y, c.m, 1 - lead + i), date = ymdOf(dt);
+    const items = (byDay[date] || []).sort((a, b) => String(a.title).localeCompare(String(b.title), 'zh'));
+    h += `<div class="cell${dt.getMonth() !== c.m ? ' out' : ''}${date === today ? ' today' : ''}${date === c.sel ? ' sel' : ''}" data-act="cal-day" data-date="${date}" data-drop="${date}" role="gridcell" tabindex="0" aria-label="${dayTitle(date)}，${items.length} 篇">
+      <span class="dn">${dt.getDate()}</span>${items.slice(0, 3).map(d => chipHTML(d, date)).join('')}${items.length > 3 ? `<span class="more">还有 ${items.length - 3} 篇</span>` : ''}</div>`;
+  }
+  h += '</div>';
+  h += dayPanelHTML();
+  h += `<section class="poolbox"><div class="row" style="justify-content:space-between"><b>题库</b>
+      <input type="search" id="cal-q" placeholder="搜索题目" value="${esc(c.q || '')}" aria-label="搜索题目"></div>
+    <p class="hint">把题目拖到上面的日期，就是那天要学它；拖回这里就取消。手机上先点选一天，再点一下题目加入。${unplanned ? `还有 ${unplanned} 篇没有安排。` : ''}</p>
+    <div class="pool" id="pool-list" data-drop="pool">${poolHTML()}</div>
+    <p class="hint">在学习页点“本篇学完一遍”，那一天的格子里就会出现 ✓。</p></section>`;
+  return h + '<div style="height:40px"></div></main>';
+}
+
+function todayCardHTML(){
+  const today = todayStr(), items = plannedOn(today);
+  if (!items.length) return '';
+  return `<section class="todaycard"><div class="lbl">今日计划 · ${dayTitle(today)}</div>
+    <ul class="plist">${items.map(d => {
+      const done = doneOn(d, today);
+      return `<li class="prow"><div class="pt"><b>${esc(d.title)}</b><div class="facts">${done ? '<span class="ok">✓ 今天学完了</span>' : `<span>${d.pos > 0 ? `学到第 ${Math.min(d.pos + 1, d.segs.length)} / ${d.segs.length} 段` : `${d.segs.length} 段`}</span>`}</div></div>
+        <button class="btn small${done ? '' : ' primary'}" data-act="plan-open" data-id="${esc(d.id)}" data-back="home">${done ? '再学一遍' : d.pos > 0 ? '继续' : '开始'}</button></li>`;
+    }).join('')}</ul>
+    <button class="btn small ghost" data-act="calendar">打开日历</button></section>`;
+}
+
 /* ---------- render ---------- */
 function render(){
+  if (S.drag && Date.now() - S.drag.t < 60000){ S.drag.late = true; return; }   /* never rebuild the page under a drag in progress */
   let html;
   if (S.mode === 'loading' || S.mode === 'db-loading') html = viewLoading();
   else if (S.view === 'import') html = viewImport();
   else if (S.view === 'study') html = viewStudy();
+  else if (S.view === 'edit') html = viewEdit();
   else if (S.view === 'settings') html = viewSettings();
+  else if (S.view === 'calendar' && S.cal) html = viewCalendar();
   else html = viewHome();
+  const ae = document.activeElement;
+  const keep = ae && ae.id === 'note' && S.view === 'study';    /* keep typing after a shortcut redraws the page */
+  const keepCell = ae && ae.classList && ae.classList.contains('cell') && ae.dataset.date;
+  const keepQ = ae && ae.id === 'cal-q' && S.view === 'calendar' ? [ae.selectionStart, ae.selectionEnd] : null;
   app.innerHTML = html;
+  if (keep) focusNote();
+  if (keepQ){ const q = document.getElementById('cal-q'); if (q){ q.focus(); try { q.setSelectionRange(keepQ[0], keepQ[1]); } catch(e){} } }
+  if (keepCell){ const el = app.querySelector(`.cell[data-date="${keepCell}"]`); if (el) el.focus(); }
+}
+function goHome(){
+  S.view = 'home'; S.confirmDel = null; S.saved = null; S.edit = null; S.back = '';
+  if (synth) synth.cancel(); render(); window.scrollTo(0,0); if (ghTimer) syncProgress(false);
+}
+function focusNote(){
+  const n = document.getElementById('note'); if (!n) return;
+  n.focus();
+  try { n.setSelectionRange(n.value.length, n.value.length); } catch(e){}
+}
+function clearDraft(refocus){
+  S.draft = ''; render();
+  if (refocus) focusNote();       /* after the 清空 button: ready to type again. After the C key, leave focus alone so shortcuts keep working */
 }
 
 /* ---------- events ---------- */
@@ -1318,9 +1793,34 @@ app.addEventListener('click', e => {
   if (reader.on && act !== 'read-all') stopReader();
   const d = curDialog();
   switch (act){
-    case 'home': S.view = 'home'; S.confirmDel = null; if (synth) synth.cancel(); render(); window.scrollTo(0,0); if (ghTimer) syncProgress(false); break;
+    case 'home': goHome(); break;
+    case 'back': if (S.back === 'calendar'){ S.back = ''; if (synth) synth.cancel(); openCalendar(); if (ghTimer) syncProgress(false); } else goHome(); break;
+    case 'calendar': S.back = ''; openCalendar(); break;
+    case 'cal-prev': case 'cal-next': {
+      const dt = new Date(S.cal.y, S.cal.m + (act === 'cal-next' ? 1 : -1), 1);
+      S.cal.y = dt.getFullYear(); S.cal.m = dt.getMonth(); render(); break;
+    }
+    case 'cal-today': { const n = new Date(); S.cal.y = n.getFullYear(); S.cal.m = n.getMonth(); S.cal.sel = todayStr(); render(); break; }
+    case 'cal-day': {
+      const dt = dateFromStr(b.dataset.date);
+      S.cal.sel = b.dataset.date;
+      if (dt.getMonth() !== S.cal.m){ S.cal.y = dt.getFullYear(); S.cal.m = dt.getMonth(); }   /* a faint day from the next / previous month */
+      render(); break;
+    }
+    case 'plan-toggle': {
+      const dd = S.dialogs[b.dataset.id]; if (!dd) break;
+      if (planOf(dd).indexOf(S.cal.sel) >= 0) planRemove(b.dataset.id, S.cal.sel); else planAdd(b.dataset.id, S.cal.sel);
+      render(); break;
+    }
+    case 'plan-del': planRemove(b.dataset.id, b.dataset.date); render(); break;
+    case 'plan-open': {
+      const m = b.dataset.mode || '';
+      openDialog(b.dataset.id, {back: b.dataset.back === 'home' ? '' : 'calendar', fromStart: m === 'start' || m === 'weak', filter: m === 'weak' ? 'weak' : 'all'});
+      break;
+    }
     case 'settings': S.view = 'settings'; S.backupMsg = ''; render(); break;
-    case 'import': S.view = 'import'; S.parseErr = ''; render(); break;
+    case 'import': S.view = 'import'; S.saved = null; S.parseErr = ''; render(); break;
+    case 'import-more': S.saved = null; S.parseErr = ''; render(); window.scrollTo(0,0); { const t = document.getElementById('imp-text'); if (t) t.focus(); } break;
     case 'open': openDialog(b.dataset.id); break;
     case 'ask-del': S.confirmDel = b.dataset.id; render(); break;
     case 'cancel-del': S.confirmDel = null; render(); break;
@@ -1330,7 +1830,11 @@ app.addEventListener('click', e => {
       S.importText = t;
       const p = parseDialog(t);
       if (!p.segs.length){ S.parsed = null; S.parseErr = '没有识别到编号段落。每段需要以“1.”“2.”这样的数字开头。'; }
-      else { S.parsed = p; S.parseErr = ''; }
+      else {
+        S.parsed = p; S.parseErr = '';
+        const ex = findExisting(p);                  /* updating: start from the date it already has; new: today */
+        S.impDate = ex ? appearedOf(S.dialogs[ex]) : ymd(new Date().toISOString());
+      }
       render(); break;
     }
     case 'save-import': saveImport(false); break;
@@ -1347,22 +1851,30 @@ app.addEventListener('click', e => {
     case 'hint': S.hint = Math.min(4, S.hint + 1); render(); break;
     case 'reveal': S.hint = 4; render(); break;
     case 'hide-ans': S.hint = 0; render(); break;
+    case 'edit': openEdit(b.dataset.id); break;
+    case 'edit-save': saveEdit(); break;
+    case 'edit-add': if (S.edit){ S.edit.segs.push({orig:-1, text:'', ref:''}); render(); const ts = app.querySelectorAll('textarea[data-f="text"]'); if (ts.length) ts[ts.length - 1].focus(); } break;
+    case 'edit-del': if (S.edit){ if (S.edit.segs.length <= 1){ S.edit.err = '至少要保留一段。'; } else { S.edit.segs.splice(Number(b.dataset.i), 1); S.edit.err = ''; } render(); } break;
+    case 'sort-dir': prefs.sortDir = prefs.sortDir === 'asc' ? 'desc' : 'asc'; savePrefs(); render(); break;
+    case 'clear-draft': clearDraft(true); break;
+    case 'say-word': { const w = b.dataset.w || ''; if (w) speak(w, HAN.test(w) ? 'zh' : 'en'); break; }
+    case 'toggle-tap': prefs.tapWord = prefs.tapWord === false; savePrefs(); render(); break;
     case 'rate': rate(Number(b.dataset.l)); break;
     case 'prev': step(-1); break;
     case 'next': step(1); break;
     case 'stamp': stampDone(); break;
     case 'undo-stamp': undoStamp(); break;
-    case 'restart': if (d){ S.filter = 'all'; openDialog(S.cur, {fromStart:true}); } break;
-    case 'restart-weak': if (d){ openDialog(S.cur, {fromStart:true, filter:'weak'}); } break;
+    case 'restart': if (d){ S.filter = 'all'; openDialog(S.cur, {fromStart:true, back:S.back}); } break;
+    case 'restart-weak': if (d){ openDialog(S.cur, {fromStart:true, filter:'weak', back:S.back}); } break;
     case 'export': exportBackup(); break;
     case 'sync-file': S.remoteMsg = '正在读取…'; render(); syncRemote(true); break;
     case 'gh-save': saveGh(); break;
-    case 'gh-sync': S.ghMsg = '正在同步…'; render(); syncProgress(true); break;
-    case 'gh-sync-home': S.syncNote = '正在同步进度…'; render(); syncProgress(true); break;
+    case 'gh-pull': S.ghMsg = S.syncNote = '正在从 GitHub 读取…'; render(); syncProgress(true, 'pull'); break;
+    case 'gh-push': S.ghMsg = S.syncNote = '正在保存到 GitHub…'; render(); syncProgress(true, 'push'); break;
     case 'gh-off':
       gh = null; clearTimeout(ghTimer); ghTimer = null; S.ghErr = '';
       try { localStorage.removeItem(GH_KEY); } catch(e){}
-      S.ghMsg = '已断开。这台设备上的进度还在，GitHub 上的 progress.json 也没有动。';
+      S.ghMsg = '已断开。这台设备上的进度和题库还在，GitHub 上的 progress.json 和 dialogs.json 也没有动。';
       render(); break;
     case 'read-all': startReader(b.dataset.from === 'start'); break;
     case 'toggle-type': {
@@ -1374,9 +1886,52 @@ app.addEventListener('click', e => {
     case 'test-en': speak('Hello, that’s totally fine. What can I do for you?', 'en', b); break;
   }
 });
+/* Drag a dialog onto a day (or back onto the library box to un-plan it). Plain HTML5 drag and drop, delegated on #app. */
+function dragClear(){
+  S.drag = null;
+  app.querySelectorAll('.over').forEach(x => x.classList.remove('over'));
+  app.querySelectorAll('.dragging').forEach(x => x.classList.remove('dragging'));
+}
+app.addEventListener('dragstart', e => {
+  const c = e.target.closest && e.target.closest('[data-drag]'); if (!c || S.view !== 'calendar') return;
+  S.drag = {id:c.dataset.drag, from:c.dataset.from || '', t:Date.now()};
+  e.dataTransfer.effectAllowed = 'move';
+  try { e.dataTransfer.setData('text/plain', c.dataset.drag); } catch(err){}      /* Firefox will not start a drag without data */
+  c.classList.add('dragging');
+});
+app.addEventListener('dragover', e => {
+  if (!S.drag) return;
+  const t = e.target.closest && e.target.closest('[data-drop]'); if (!t) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+  app.querySelectorAll('.over').forEach(x => { if (x !== t) x.classList.remove('over'); });
+  t.classList.add('over');
+});
+app.addEventListener('drop', e => {
+  if (!S.drag) return;
+  const t = e.target.closest && e.target.closest('[data-drop]'); if (!t) return;
+  e.preventDefault();
+  const {id, from} = S.drag, to = t.dataset.drop;
+  dragClear();
+  if (to === 'pool'){ if (from) planRemove(id, from); }
+  else if (DATE_RE.test(to)){ if (from) planMove(id, from, to); else planAdd(id, to); S.cal.sel = to; }
+  render();
+});
+app.addEventListener('dragend', () => {
+  const late = S.drag && S.drag.late;
+  dragClear();
+  if (late) render();                                  /* a sync arrived while dragging: draw it now */
+});
+/* the day cells are focusable: Enter / Space picks the day */
+app.addEventListener('keydown', e => {
+  const c = e.target.closest && e.target.closest('.cell, .chip[data-act]');
+  if (c && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); c.click(); }
+});
 app.addEventListener('input', e => {
   const t = e.target;
+  if (t.id === 'cal-q' && S.cal){ S.cal.q = t.value; const pl = document.getElementById('pool-list'); if (pl) pl.innerHTML = poolHTML(); }   /* only the list, so the box keeps focus */
   if (t.id === 'imp-text') S.importText = t.value;
+  if (t.id === 'imp-date') S.impDate = t.value;
+  if (S.view === 'edit' && S.edit) editInput(t);
   if (t.id === 'gh-repo') S.ghRepo = t.value;
   if (t.id === 'gh-token') S.ghToken = t.value;
   if (t.id === 'note') S.draft = t.value;           /* memory only: never saved, never synced */
@@ -1387,24 +1942,36 @@ app.addEventListener('change', e => {
   if (t.id === 'backup-file'){ importBackup(t.files && t.files[0]); t.value = ''; return; }
   if (t.id === 'gh-auto'){ setGhAuto(t.checked); return; }
   if (t.dataset && t.dataset.appeared){ setAppeared(t.dataset.appeared, t.value); return; }
+  if (t.dataset && t.dataset.sort){ prefs.sortBy = SORTS[t.value] ? t.value : 'recent'; prefs.sortDir = SORT_DEFAULT_DIR[prefs.sortBy]; savePrefs(); render(); return; }
   const k = t.dataset && t.dataset.pref; if (!k) return;
   if (t.type === 'checkbox') prefs[k] = t.checked;
   else if (k !== 'rate') prefs[k] = t.value;
   savePrefs();
   if (k === 'hideSource') S.showSrc = !prefs.hideSource;
 });
+/* Shortcuts. Outside a text box the plain keys work; inside one (typing your translation) they would
+   type letters, so there they need Alt held (matched by physical key, so it also works with an IME or on a Mac). */
 document.addEventListener('keydown', e => {
-  if (S.view !== 'study' || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (S.view !== 'study' || e.metaKey || e.ctrlKey) return;
   const tag = (e.target.tagName || '').toLowerCase();
-  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-  const k = e.key;
+  const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+  if (typing && !e.altKey){ if (e.key === 'Escape' && tag === 'textarea') e.target.blur(); return; }
+  let k = e.key;
+  if (e.altKey){
+    const code = e.code || '';
+    if (/^Key[A-Z]$/.test(code)) k = code.slice(3).toLowerCase();
+    else if (/^(Digit|Numpad)[1-4]$/.test(code)) k = code.slice(-1);
+    else return;                                    /* leave Alt+arrows etc. to the browser */
+    e.preventDefault();
+  }
   if (reader.on){ if (k === ' ' || k === 'Escape'){ e.preventDefault(); stopReader(); } return; }
   if (k === 'ArrowRight'){ e.preventDefault(); step(1); }
   else if (k === 'ArrowLeft'){ e.preventDefault(); step(-1); }
   else if (S.finish) return;
   else if (k === ' '){ e.preventDefault(); const b = document.getElementById('playbtn'); if (b) b.click(); }
   else if (k === 'h' || k === 'H'){ S.hint = Math.min(4, S.hint + 1); render(); }
-  else if (k === 'a' || k === 'A'){ S.hint = 4; render(); }
+  else if (k === 'a' || k === 'A'){ S.hint = S.hint >= 4 ? 0 : 4; render(); }        /* show / hide the full answer */
+  else if (k === 'c' || k === 'C'){ clearDraft(false); }
   else if (/^[1-4]$/.test(k)){ rate(Number(k)); }
 });
 
