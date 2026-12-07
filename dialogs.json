@@ -1,7 +1,7 @@
 {
  "app": "ccl-notebook",
  "version": 1,
- "exported": "2026-12-01T12:12:39.004Z",
+ "exported": "2026-12-07T11:47:41.608Z",
  "dialogs": {
   "mwspt4enrgldk": {
    "title": "Applying for a Kitchen Hand Position - Social",
@@ -84,7 +84,9 @@
    "pos": 0,
    "completions": [],
    "created": "2026-11-23T03:37:26.927Z",
-   "fromFile": true
+   "fromFile": true,
+   "appeared": "2026-11-04",
+   "psync": "2026-12-03T12:37:46.791Z"
   },
   "mwsqpzk9xcms4": {
    "title": "Acting Lessons for Children - Education",
@@ -167,7 +169,9 @@
    "pos": 0,
    "completions": [],
    "created": "2026-11-23T04:03:00.297Z",
-   "fromFile": true
+   "fromFile": true,
+   "appeared": "2026-11-04",
+   "psync": "2026-12-03T12:37:44.074Z"
   },
   "mwsqqi4trpjzi": {
    "title": "Skin Check and Sun Protection III - Medical",
@@ -246,11 +250,31 @@
      "lang": "zh"
     }
    ],
-   "ratings": {},
+   "ratings": {
+    "0": 1,
+    "1": 1,
+    "2": 1,
+    "3": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1,
+    "7": 1,
+    "8": 1,
+    "9": 1,
+    "10": 1,
+    "11": 1,
+    "12": 1,
+    "13": 1
+   },
    "pos": 0,
-   "completions": [],
+   "completions": [
+    "2026-12-07T11:46:36.841Z"
+   ],
    "created": "2026-11-23T04:03:24.365Z",
-   "fromFile": true
+   "fromFile": true,
+   "appeared": "2026-11-10",
+   "psync": "2026-12-07T11:46:36.842Z",
+   "updated": "2026-12-07T11:46:36.842Z"
   },
   "mwsqqu8283t9h": {
    "title": "Community Food Pantry - Social",
@@ -319,11 +343,31 @@
      "lang": "zh"
     }
    ],
-   "ratings": {},
+   "ratings": {
+    "0": 3,
+    "1": 2,
+    "2": 3,
+    "3": 3,
+    "4": 3,
+    "5": 3,
+    "6": 3,
+    "7": 3,
+    "8": 3,
+    "9": 3,
+    "10": 3,
+    "11": 3
+   },
    "pos": 0,
-   "completions": [],
+   "completions": [
+    "2026-12-03T10:18:40.594Z",
+    "2026-12-03T11:45:00.566Z",
+    "2026-12-04T03:06:14.391Z"
+   ],
    "created": "2026-11-23T04:03:40.034Z",
-   "fromFile": true
+   "fromFile": true,
+   "updated": "2026-12-04T03:06:14.391Z",
+   "appeared": "2026-11-10",
+   "psync": "2026-12-04T03:06:14.391Z"
   },
   "mwsqr3e87ps4x": {
    "title": "Making an Appointment with a Social Worker - Social Welfare",
@@ -402,11 +446,32 @@
      "lang": "zh"
     }
    ],
-   "ratings": {},
+   "ratings": {
+    "0": 3,
+    "1": 3,
+    "2": 3,
+    "3": 3,
+    "4": 2,
+    "5": 3,
+    "6": 3,
+    "7": 3,
+    "8": 3,
+    "9": 3,
+    "10": 3,
+    "11": 3,
+    "12": 3,
+    "13": 3
+   },
    "pos": 0,
-   "completions": [],
+   "completions": [
+    "2026-12-03T05:19:59.579Z",
+    "2026-12-04T05:51:45.858Z"
+   ],
    "created": "2026-11-23T04:03:51.920Z",
-   "fromFile": true
+   "fromFile": true,
+   "updated": "2026-12-04T05:51:45.858Z",
+   "appeared": "2026-10-17",
+   "psync": "2026-12-04T05:51:45.858Z"
   },
   "mwsqrbodvbybv": {
    "title": "Community Fun Run for Local Schools - Social",
@@ -487,32 +552,455 @@
    ],
    "ratings": {
     "0": 3,
-    "1": 3,
-    "2": 3,
+    "1": 2,
+    "2": 2,
     "3": 3,
-    "4": 2,
+    "4": 3,
     "5": 3,
     "6": 3,
-    "7": 2,
+    "7": 3,
     "8": 3,
     "9": 3,
-    "10": 2,
+    "10": 3,
     "11": 3,
-    "12": 2,
+    "12": 3,
     "13": 3
    },
    "pos": 0,
-   "completions": [
-    "2026-12-01T01:22:27.650Z",
-    "2026-12-01T11:31:20.244Z",
-    "2026-12-01T12:08:12.738Z"
-   ],
+   "completions": [],
    "created": "2026-11-23T04:04:02.653Z",
    "fromFile": true,
-   "updated": "2026-12-01T12:12:00.237Z"
+   "updated": "2026-12-03T05:20:38.610Z",
+   "appeared": "2026-10-17",
+   "psync": "2026-12-03T12:37:08.240Z"
+  },
+  "mx7iyhk2vfwk6": {
+   "title": "Living on Campus or Renting Off Campus - Education",
+   "domain": "Education",
+   "source": "https://www.cclcat.com/e1535ee0-e86e-11f1-841b-f5d5f55ecf2e",
+   "briefing": "This dialogue is between an English-speaking university student who is home for the holidays and a Mandarin-speaking friend who is about to attend university. The friend is looking for information about living on campus. The dialogue begins now.",
+   "segs": [
+    {
+     "text": "Hi, it's good to see you. My mum said you're going to attend university soon and wanted to talk to me about it.",
+     "ref": "你好，很高兴见到你。我妈妈说你很快就要上大学了，想跟我聊聊这件事。",
+     "lang": "en"
+    },
+    {
+     "text": "你好，是的，谢谢你愿意见我。我有几个问题，你妈妈觉得跟你聊聊可能会有帮助。",
+     "ref": "Hi, yes. Thanks for meeting with me. I have a few questions, and your mum thought it might help to talk to you.",
+     "lang": "zh"
+    },
+    {
+     "text": "No problem, I'm happy to help. I still remember what it was like starting university. There's a lot to think about before you start.",
+     "ref": "没问题，我很乐意帮忙。我还记得自己刚上大学时的情形。开学前有很多事要考虑。",
+     "lang": "en"
+    },
+    {
+     "text": "是的，我也有点紧张。我不知道大学生活会是什么样子，尤其是因为这是我第一次离开家。",
+     "ref": "Yes, I'm a bit nervous too. I don't know what university life will be like, especially since this is my first time living away from home.",
+     "lang": "zh"
+    },
+    {
+     "text": "I think everyone feels that way, but you'll be surprised how quickly you settle in, especially if you live on campus.",
+     "ref": "我想大家都会有这种感觉。但你会惊讶于自己适应得有多快，尤其是如果你住在校内的话。",
+     "lang": "en"
+    },
+    {
+     "text": "这正是我想问的。我不确定是应该住校，还是在校外租房。",
+     "ref": "That's exactly what I wanted to ask about. I'm not sure whether I should live on campus or rent a place off campus.",
+     "lang": "zh"
+    },
+    {
+     "text": "If you start by living on campus, it's much easier to meet people and make friends. If you live alone, you might get lonely.",
+     "ref": "如果你一开始就住校，认识新同学、交朋友会容易得多。要是一个人住，你可能会觉得孤单。",
+     "lang": "en"
+    },
+    {
+     "text": "确实。要是一个人住，我可能会错过很多社交活动。我可不想把所有时间都花在学习上。",
+     "ref": "True. If I live alone, I might miss out on a lot of social activities. I don't want to spend all my time studying.",
+     "lang": "zh"
+    },
+    {
+     "text": "Definitely not. Also, it's much easier because you don't have to worry about finding a house and signing a lease.",
+     "ref": "那当然不要。住校也省事得多，因为你不用操心找房子和签租约。",
+     "lang": "en"
+    },
+    {
+     "text": "是啊，而且住校还提供餐食，这样我就能省下买菜和做饭的时间。",
+     "ref": "Yes, and meals are provided if I live on campus, which would save me time on grocery shopping and cooking.",
+     "lang": "zh"
+    },
+    {
+     "text": "If you make good friends in your first year, you can always rent a place off-campus with them in your second year.",
+     "ref": "如果你第一年交到了要好的朋友，第二年就可以和他们一起在校外租房。",
+     "lang": "en"
+    },
+    {
+     "text": "我还真没想过这一点，你说得很有道理。我不想上大学期间一个人住。",
+     "ref": "I'd never thought of that. It makes a lot of sense. I don't want to live alone while I'm at university.",
+     "lang": "zh"
+    },
+    {
+     "text": "I understand. I think you'll really enjoy your first year on campus.",
+     "ref": "我理解。我觉得你会很喜欢第一年的住校生活。",
+     "lang": "en"
+    },
+    {
+     "text": "希望如此。谢谢你的帮助，跟你聊天很愉快。",
+     "ref": "I hope so. Thanks for your help. It was great talking to you.",
+     "lang": "zh"
+    }
+   ],
+   "ratings": {},
+   "pos": 0,
+   "completions": [],
+   "created": "2026-12-03T12:22:12.578Z",
+   "updated": "2026-12-03T12:22:12.578Z",
+   "appeared": "2026-11-24",
+   "psync": "2026-12-03T12:36:43.191Z"
+  },
+  "mx7iyutt7g0ae": {
+   "title": "Home Plus Policy - Business",
+   "domain": "Business",
+   "source": "https://www.cclcat.com/696b4e50-e86f-11f1-841b-f5d5f55ecf2e",
+   "briefing": "The following dialogue is a phone conversation between an English-speaking claims officer and a customer. The customer is calling to find out whether their policy covers storm damage to their roof. The dialogue begins now.",
+   "segs": [
+    {
+     "text": "Good afternoon. This is Angie speaking. How can I help you today?",
+     "ref": "下午好，我是 Angie。请问今天有什么可以帮您？",
+     "lang": "en"
+    },
+    {
+     "text": "您好。我打电话是想问一下，我的保单是否涵盖暴风雨造成的损失？",
+     "ref": "Hello. I’m calling to ask if my policy covers storm damage.",
+     "lang": "zh"
+    },
+    {
+     "text": "I see. Storm damage is not always covered. If you can provide more details, I can help you check.",
+     "ref": "我明白了。暴风雨造成的损失不一定都在保障范围内。如果您能多提供一些情况，我可以帮您查一下。",
+     "lang": "en"
+    },
+    {
+     "text": "我买的是房屋综合险，已经买了两年，从来没申请过理赔。昨晚有一棵树倒在我家的屋顶上了。",
+     "ref": "I’m a Home Plus policy holder. I purchased it two years ago, and I’ve never made a claim. A tree fell on my roof last night.",
+     "lang": "zh"
+    },
+    {
+     "text": "I’m sorry to hear that. Is anyone injured? The storm was bad last night, and I’ve received several calls to make claims.",
+     "ref": "很遗憾听到这个消息。有人受伤吗？昨晚的暴风雨很大，我已经接到好几通申请理赔的电话了。",
+     "lang": "en"
+    },
+    {
+     "text": "没有，没人受伤。不过屋顶上有个洞，修起来要花不少钱。",
+     "ref": "No, no one is injured. But there’s a hole in the roof, and it’ll cost a lot of money to repair it.",
+     "lang": "zh"
+    },
+    {
+     "text": "Your Home Plus policy is our top product. It covers storm damage. We can help you repair your roof.",
+     "ref": "您的房屋综合险是我们最高档的保险产品，涵盖暴风雨造成的损失。我们可以帮您维修屋顶。",
+     "lang": "en"
+    },
+    {
+     "text": "听起来不错，谢谢。我以前没申请过理赔，不知道该怎么办。",
+     "ref": "That sounds good. Thank you. I have never made a claim before. I don’t know how to do it.",
+     "lang": "zh"
+    },
+    {
+     "text": "You need to take photos of the damage and send them to us. Then we can send someone to your house to do an assessment.",
+     "ref": "您需要把受损的地方拍下来，把照片发给我们。之后我们可以派人到您家做评估。",
+     "lang": "en"
+    },
+    {
+     "text": "好的。我拍好照片后会通过电子邮件发给你们，这样你们就能看到损坏有多严重了。",
+     "ref": "Okay. After I take the photos, I’ll email them to you, and you can see how bad the damage is.",
+     "lang": "zh"
+    },
+    {
+     "text": "If your application is successful, you’ll only need to pay a little bit, and we will pay the rest.",
+     "ref": "如果您的理赔申请获批，您只需要支付一小部分费用，剩下的由我们支付。",
+     "lang": "en"
+    },
+    {
+     "text": "听起来不错。需要多长时间？我担心要是再下雨，损坏会更严重。",
+     "ref": "Sounds good. How long will it take? I’m worried that if it rains again, it will cause more damage.",
+     "lang": "zh"
+    },
+    {
+     "text": "I’ll arrange an appointment for this afternoon if you’re available. How about 2 pm?",
+     "ref": "如果您有空，我会帮您预约今天下午上门评估。下午两点可以吗？",
+     "lang": "en"
+    },
+    {
+     "text": "可以，那太好了。非常感谢，我现在放心多了。",
+     "ref": "Yes, that would be great. Thank you very much. I feel much better now.",
+     "lang": "zh"
+    }
+   ],
+   "ratings": {},
+   "pos": 0,
+   "completions": [],
+   "created": "2026-12-03T12:22:29.777Z",
+   "updated": "2026-12-03T12:22:29.777Z",
+   "appeared": "2026-11-24",
+   "psync": "2026-12-03T12:36:36.190Z"
+  },
+  "mx7iz7qnlcs4e": {
+   "title": "Ordering Takeaway Packaging for a New Pizza Shop - Business",
+   "domain": "Business",
+   "source": "https://www.cclcat.com/8b79f450-edf2-11f1-88bd-397776587a9a",
+   "briefing": "This dialogue is a phone conversation between an English-speaking employee of a packaging company and a customer who is opening a new pizza shop. The customer is calling to ask about takeaway packaging supplies. The dialogue begins now.",
+   "segs": [
+    {
+     "text": "Good morning, this is Ace Packaging. How may I help you today?",
+     "ref": "早上好，这里是艾斯包装公司。请问有什么可以帮您？",
+     "lang": "en"
+    },
+    {
+     "text": "早上好。我正准备开一家新店，正在找包装供应商。",
+     "ref": "Good morning. I'm getting ready to open a new shop, and I'm looking for a packaging supplier.",
+     "lang": "zh"
+    },
+    {
+     "text": "You've come to the right place. What type of business are you opening?",
+     "ref": "您找对地方了。您打算开什么样的店？",
+     "lang": "en"
+    },
+    {
+     "text": "我打算开一家披萨店。我需要几种常用尺寸的披萨纸盒，包括小号、中号和大号。我还需要用来外带咖啡的纸杯。",
+     "ref": "I'm opening a pizza shop. I need pizza boxes in the standard sizes: small, medium and large. I also need paper cups for takeaway coffee.",
+     "lang": "zh"
+    },
+    {
+     "text": "Excellent! We actually have all of those in stock. We also have aluminium food trays for takeaway pasta dishes, as well as paper napkins.",
+     "ref": "太好了！您说的这些我们都有现货。我们还有装外带意面用的铝制餐盒，以及餐巾纸。",
+     "lang": "en"
+    },
+    {
+     "text": "太好了！我差点忘了还需要这种餐盒。能麻烦您把产品和价格表发给我吗？",
+     "ref": "That's great! I nearly forgot I needed those trays. Could you please send me your product and price list?",
+     "lang": "zh"
+    },
+    {
+     "text": "I'd be happy to send you our product and price list. Would you prefer to pick up your orders or have them delivered?",
+     "ref": "我很乐意把我们的产品和价格表发给您。您想自己来取货，还是让我们送货？",
+     "lang": "en"
+    },
+    {
+     "text": "我的店离你们很近，不过刚开始营业可能会很忙，我不一定有时间来取货。",
+     "ref": "My shop is quite close to you, but I might be very busy when I first open and may not have time to pick up my orders.",
+     "lang": "zh"
+    },
+    {
+     "text": "That makes sense. You can choose whichever is more convenient: either collect them yourself or have us deliver. It's best to give us at least three days' notice, though.",
+     "ref": "可以理解。您可以选个更方便的方式，自己来取也行，让我们送货也行。不过最好至少提前三天通知我们。",
+     "lang": "en"
+    },
+    {
+     "text": "你们接受哪些付款方式呢？我想要每个月都能收到账单，并且设立一个月结账户。",
+     "ref": "What payment methods do you accept? I would like to receive monthly invoices and set up a monthly billing account.",
+     "lang": "zh"
+    },
+    {
+     "text": "We might be able to set up an account for you later, but all new customers have to pay on collection or on delivery.",
+     "ref": "我们以后或许可以给您开个账户，但所有新客户都必须在取货或收货时付款。",
+     "lang": "en"
+    },
+    {
+     "text": "我明白了。我可以接受。我希望我们未来能够建立良好的合作关系。我下周一会下第一笔订单。",
+     "ref": "I understand. That works for me. I hope we can build a good working relationship in the future. I'll place my first order next Monday.",
+     "lang": "zh"
+    },
+    {
+     "text": "Wonderful! I'll send you the list this afternoon. If you have any questions, please feel free to give me a call.",
+     "ref": "太好了！我今天下午就把清单发给您。如果有什么问题，随时给我打电话。",
+     "lang": "en"
+    },
+    {
+     "text": "谢谢，您帮了我大忙。我这就把我的电子邮箱地址告诉您。",
+     "ref": "Thank you. You've been a great help. I'll give you my email address now.",
+     "lang": "zh"
+    }
+   ],
+   "ratings": {},
+   "pos": 0,
+   "completions": [],
+   "created": "2026-12-03T12:22:46.511Z",
+   "updated": "2026-12-03T12:22:46.511Z",
+   "appeared": "2026-12-01",
+   "psync": "2026-12-03T12:36:21.956Z"
+  },
+  "mx7izih74utsh": {
+   "title": "Home Loan Application - Business",
+   "domain": "Business",
+   "source": "https://www.cclcat.com/02011fe0-edf3-11f1-88bd-397776587a9a",
+   "briefing": "This is a phone conversation between Kate, an English-speaking bank employee and a Mandarin-speaking client who wants to apply for a home loan. The dialogue begins now.",
+   "segs": [
+    {
+     "text": "Hi, this is Kate. How may I help you today?",
+     "ref": "您好，我是凯特。我今天能如何帮到您？",
+     "lang": "en"
+    },
+    {
+     "text": "您好，我想了解一下怎样在你们银行申请房贷，我打算买房。我不知道怎么做。",
+     "ref": "Hi, I'd like to know how to apply for a mortgage at your bank. I'm planning to buy a house, and I don't know how to proceed.",
+     "lang": "zh"
+    },
+    {
+     "text": "That’s very exciting. I am happy to help you. Are you a customer of our bank?",
+     "ref": "这真是太令人兴奋了。我很乐意帮助您。您是我们银行的客户吗？",
+     "lang": "en"
+    },
+    {
+     "text": "是的，我在你们银行已经开户 5 年了，我一直对你们的服务很满意。",
+     "ref": "Yes, I've had an account with your bank for 5 years, and I've always been very satisfied with your services.",
+     "lang": "zh"
+    },
+    {
+     "text": "That’s great. That will make the application easier. Although it will still take some time. It could be a problem if you have already got your eye on a property.",
+     "ref": "太好了。这会让申请变得容易。虽然说还是得需要些时间。如果您已经看上一个房子的话，可能是个问题。",
+     "lang": "en"
+    },
+    {
+     "text": "没有，我刚开始一份新的工作，薪水比之前高很多。我现在能支付得起房屋贷款了。但我想在看房之前把房屋贷款申请下来。",
+     "ref": "No, I just started a new job, and my salary is much higher than before. I can now afford a home loan. But I want to get my mortgage approved before I start viewing houses.",
+     "lang": "zh"
+    },
+    {
+     "text": "That’s a very good idea. You can apply for our home loan online through our website or go to a branch loan officer.",
+     "ref": "这是个很好的主意。您可以通过我们的网站在线申请房屋贷款，或者可以去找我们分行的贷款专员。",
+     "lang": "en"
+    },
+    {
+     "text": "好的，我知道我需要身份证明文件来开户，我带了护照和驾照，我还需要其他什么文件吗？",
+     "ref": "Okay, I know I need identification documents to open an account. I have my passport and driver's license with me. Do I need any other documents?",
+     "lang": "zh"
+    },
+    {
+     "text": "Yes, you will need to provide proof of income, such as payslips or an employment contract. You also need to provide details regarding your assets and liabilities.",
+     "ref": "是的，您需要提供您的收入证明，例如工资单或雇佣合同。您还需要提供关于您资产和负债的详细信息。",
+     "lang": "en"
+    },
+    {
+     "text": "我不确定我是否有资产，我有一辆车，还有在你们银行有储蓄账户，我信用卡账户里面没有多少欠款，只有 400 块。",
+     "ref": "I'm not sure if I have assets. I have a car and a savings account with your bank. My credit card account doesn't have much debt, only 400 dollars.",
+     "lang": "zh"
+    },
+    {
+     "text": "Yes, our bank will consider your car and your savings as your assets. You may be eligible for some benefits because this is your first time purchasing a home.",
+     "ref": "是的，我们银行会把您的车和存款视为您的资产。由于这是您第一次置业，您可能有资格享受一些优惠。",
+     "lang": "en"
+    },
+    {
+     "text": "我之前都不知道这些啊。也许我应该直接去你们当地的分行找贷款专员谈谈，而不是在网上申请。这样可能会更简单。",
+     "ref": "I didn't know any of this before. Maybe I should go directly to your local branch and talk to a loan officer instead of applying online. That might be simpler.",
+     "lang": "zh"
+    },
+    {
+     "text": "Of course. You can just call your local branch and make an appointment.",
+     "ref": "当然。您可以直接打电话给您当地的分行预约。",
+     "lang": "en"
+    },
+    {
+     "text": "好的，谢谢你的帮助，凯特，再见。",
+     "ref": "Okay, thank you for your help, Kate. Goodbye.",
+     "lang": "zh"
+    }
+   ],
+   "ratings": {},
+   "pos": 0,
+   "completions": [],
+   "created": "2026-12-03T12:23:00.427Z",
+   "updated": "2026-12-03T12:23:00.427Z",
+   "appeared": "2026-12-01",
+   "psync": "2026-12-03T12:36:14.342Z"
+  },
+  "mx7jj1tf5yz1q": {
+   "title": "Maintaining a Heritage Language at Home - Social",
+   "domain": "Social",
+   "source": "https://www.cclcat.com/2e6bbb40-d268-11f1-a11e-3ff297bfa6ff",
+   "briefing": "This dialogue is an in-person conversation between an English-speaking parent and a friend. They discuss why children refuse to speak their heritage language at home, the risk that they may lose culture proficiency, and ways to maintain their connection to family language and traditions. The dialogue begins now.",
+   "segs": [
+    {
+     "text": "My daughter refuses to speak our heritage language at home, and it really hurts me.",
+     "ref": "我女儿不愿意在家说我们的传承语言，这真的让我很难过。",
+     "lang": "en"
+    },
+    {
+     "text": "她说不定只是觉得难为情或者不自信。孩子们通常更愿意说英语，因为英语是学校里的教学语言。",
+     "ref": "She might just feel embarrassed or lack confidence. Children are usually more willing to speak English because it is the language of instruction at school.",
+     "lang": "zh"
+    },
+    {
+     "text": "She says English is easier because everyone in school uses it. When her grandparents call, she either answers in English or gives short responses and runs away, making everyone feel rejected.",
+     "ref": "她说英语更容易，因为学校里每个人都说英语。她的祖父母打来电话时，她要么用英语回答，要么简短地回应几句就跑开，让大家都觉得受到了冷落。",
+     "lang": "en"
+    },
+    {
+     "text": "这肯定会让你的父母感到难过，尤其是他们认为语言是维系家庭联系和文化认同的主要纽带。",
+     "ref": "That must make your parents feel sad, especially since they see language as the main bond that maintains family connections and cultural identity.",
+     "lang": "zh"
+    },
+    {
+     "text": "Exactly. They say if she loses the language, she will lose her respect for tradition, culture, and identity. My wife thinks I shouldn't push her too much, but we worry about losing our family stories and traditions.",
+     "ref": "没错。他们说，如果她丢掉了这门语言，也会失去对传统、文化和身份的尊重。我妻子觉得我不应该逼她太紧，但我们担心家庭故事和传统会失传。",
+     "lang": "en"
+    },
+    {
+     "text": "这两种观点都有道理。太大的压力可能会导致抗拒，但完全放任自由又可能导致语言流失，尤其是当日常交流变成争吵时。",
+     "ref": "Both views make sense. Too much pressure can lead to resistance, but giving her total freedom may lead to language loss, especially when everyday conversations turn into arguments.",
+     "lang": "zh"
+    },
+    {
+     "text": "I tried sending her to heritage language classes, but she complains they are boring and none of her friends have to go.",
+     "ref": "我试过送她去上传承语言课程，但她抱怨课程很无聊，而且她的朋友都不用去上。",
+     "lang": "en"
+    },
+    {
+     "text": "或许她会喜欢把传承语言和一些好玩的、感兴趣的事情联系起来，而不是把它当作家庭作业。家庭作业容易引发争吵。",
+     "ref": "Perhaps she would enjoy connecting the heritage language with things that are fun and interesting to her, instead of treating it as homework. Homework can easily lead to arguments.",
+     "lang": "zh"
+    },
+    {
+     "text": "It's hard because I correct every mistake she makes. But now I realize she might associate the language with being tested instead of being loved. It really makes me sad.",
+     "ref": "这很难，因为她每犯一个错误，我都会纠正。但现在我意识到，她可能会把这门语言和接受测试联系起来，而不是和被爱联系起来。这真的让我很难过。",
+     "lang": "en"
+    },
+    {
+     "text": "或许你可以从一起唱歌、做饭、讲家庭故事或者和祖父母聊天开始，这样会更有趣。",
+     "ref": "Perhaps you could start by singing together, cooking, telling family stories, or chatting with her grandparents. That would make it more enjoyable.",
+     "lang": "zh"
+    },
+    {
+     "text": "I want that. I do not need her to have perfect grammar. I just want her to feel proud instead of ashamed when we visit or call our family.",
+     "ref": "我希望能做到这一点。我不需要她的语法完美无缺。我只希望我们探望家人或给家人打电话时，她能感到自豪，而不是难为情。",
+     "lang": "en"
+    },
+    {
+     "text": "这会成为家庭温暖的一部分。通常来说，当传承语言与家庭温情、幽默和归属感联系在一起，而不是与责任和尴尬联系在一起时，孩子们会更愿意接受并使用它。",
+     "ref": "It will become part of the warmth of family life. Generally, children are more willing to embrace and use their heritage language when it is associated with family warmth, humour, and a sense of belonging, rather than obligation and embarrassment.",
+     "lang": "zh"
+    },
+    {
+     "text": "So I should stop turning every sentence into a lesson. I should make it natural.",
+     "ref": "所以，我应该停止把每句话都变成一堂课。我应该让它成为一件自然而然的事。",
+     "lang": "en"
+    },
+    {
+     "text": "可能你应该这样做。如果她需要用英语去取得学业成就，那么在家里就用传承语言聊聊回忆、食物和玩笑。多些耐心，呵护她的感受，同时慢慢建立自信。",
+     "ref": "Perhaps you should do that. If she needs English to succeed academically, use the heritage language at home to talk about memories, food, and jokes. Be patient, be mindful of her feelings, and help her gradually build confidence.",
+     "lang": "zh"
+    }
+   ],
+   "ratings": {},
+   "pos": 0,
+   "completions": [],
+   "created": "2026-12-03T12:38:11.955Z",
+   "updated": "2026-12-03T12:38:11.955Z",
+   "appeared": "2026-10-27",
+   "psync": "2026-12-03T12:38:56.025Z"
   }
  },
  "meta": {
-  "lastId": "mwsqr3e87ps4x"
+  "lastId": "mwsqqi4trpjzi"
  }
 }
