@@ -168,6 +168,9 @@ textarea{min-height:240px;resize:vertical;line-height:1.5}
 .typing .trow{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:34px}
 .typing .tl{color:var(--muted);font-size:.9rem;font-weight:700}
 .typing textarea{margin-top:8px;min-height:88px;font-size:1.05rem;line-height:1.5;resize:vertical}
+.kbhint{margin:8px 0 0;color:var(--muted);font-size:.8rem;line-height:1.8}
+.typing:focus-within .kbhint{color:var(--ink)}
+@media (hover:none){.kbhint{display:none}}
 .reading{background:var(--sheet);border-radius:20px;box-shadow:var(--shadow);padding:18px;display:grid;gap:12px}
 .reading .meta{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:.9rem}
 .reading .meta b{color:var(--ink)}
@@ -1555,15 +1558,15 @@ function viewStudy(){
     ${typingHTML(s)}
     <div class="ans" aria-live="polite" lang="${s.lang === 'zh' ? 'en' : 'zh-CN'}">${answerHTML(s)}</div>
     <div class="ansbar">${S.hint < 4
-      ? `<button class="btn" data-act="hint">${S.hint === 0 ? '给点提示' : S.hint < 3 ? '再多一点' : '看完整答案'}<span class="counter" style="margin-left:6px;font-weight:400">${S.hint}/4</span></button>
-         <button class="btn ghost" data-act="reveal">直接看答案</button>`
-      : `<button class="btn ghost" data-act="hide-ans">遮住答案再试一次</button>`}
+      ? `<button class="btn" data-act="hint">${S.hint === 0 ? '给点提示' : S.hint < 3 ? '再多一点' : '看完整答案'}<span class="counter" style="margin-left:6px;font-weight:400">${S.hint}/4</span> <span class="kb">H</span></button>
+         <button class="btn ghost" data-act="reveal">直接看答案 <span class="kb">J</span></button>`
+      : `<button class="btn ghost" data-act="hide-ans">遮住答案再试一次 <span class="kb">J</span></button>`}
       ${synth && s.ref && S.hint > 0 ? `<button class="btn small ghost" data-act="toggle-tap" aria-pressed="${prefs.tapWord !== false}" style="flex:none;min-width:0">点词发音：${prefs.tapWord !== false ? '开' : '关'}</button>` : ''}</div>
   </article>`;
   const cur = (d.ratings && d.ratings[S.idx]) || 0;
   h += `<section class="rate"><div class="q">这一段你现在的熟悉度？${prefs.autoNext ? '选完自动进入下一段。' : ''}</div>
     <div class="rgrid">${LEVELS.map(x => `<button class="rbtn${cur===x.l?' on':''}" data-act="rate" data-l="${x.l}" aria-pressed="${cur===x.l}"><i style="background:var(--r${x.l})"></i>${x.name}<span class="kb">${x.l}</span></button>`).join('')}</div></section>
-    <p class="keys">键盘：空格 播放，H 提示，A 显示/隐藏答案，C 清空我的译文，1–4 选熟悉度，← → 切换段落。在输入框里打字时，先按 Alt 再按同样的键（如 Alt+A、Alt+1），或按 Esc 退出输入框。${synth ? '点答案里的单词可以听发音。' : ''}</p>
+    <p class="keys">键盘：空格 播放，H 提示，J（也可按 A）显示/隐藏答案，C 清空我的译文，1–4 选熟悉度，← → 切换段落。在输入框里打字时，先按 Alt 再按同样的键（如 Alt+J、Alt+1），或按 Esc 退出输入框。${synth ? '点答案里的单词可以听发音。' : ''}</p>
     <div class="spacer"></div></main>`;
   const k = list.indexOf(S.idx);
   h += `<nav class="foot"><div class="wrap">
@@ -1578,8 +1581,9 @@ function typingHTML(s){
   const lang = s.lang === 'zh' ? 'en' : 'zh-CN';   /* the answer is in the other language */
   return `<div class="typing"><div class="trow">
       <span class="tl">${open ? '我的译文（换题自动清空）' : (v ? '我的译文（已输入）' : '')}</span>
-      <span class="row" style="gap:6px">${open ? '<button class="btn small ghost" data-act="clear-draft">清空</button>' : ''}<button class="btn small ghost" data-act="toggle-type" aria-expanded="${open}">${open ? '收起输入框' : '✎ 打开输入框'}</button></span></div>
-    ${open ? `<textarea id="note" rows="3" lang="${lang}" spellcheck="false" autocomplete="off" placeholder="先自己打出译文，想不起来再点提示。">\n${esc(v)}</textarea>` : ''}</div>`;
+      <span class="row" style="gap:6px">${open ? '<button class="btn small ghost" data-act="clear-draft">清空 <span class="kb">C</span></button>' : ''}<button class="btn small ghost" data-act="toggle-type" aria-expanded="${open}">${open ? '收起输入框' : '✎ 打开输入框'}</button></span></div>
+    ${open ? `<textarea id="note" rows="3" lang="${lang}" spellcheck="false" autocomplete="off" placeholder="先自己打出译文，想不起来再点提示。">\n${esc(v)}</textarea>
+    <p class="kbhint">光标在框里时，字母键要用来打字，所以快捷键要加 Alt：<span class="kb">Alt+J</span> 看/遮答案　<span class="kb">Alt+C</span> 清空　<span class="kb">Alt+1</span>–<span class="kb">4</span> 熟悉度。按 <span class="kb">Esc</span> 退出输入框后，直接按 J、C 也行。</p>` : ''}</div>`;
 }
 /* Words in the answer can be tapped to hear them (switchable). English words work at every hint level;
    Chinese only once the whole answer is shown, because earlier it is just letters and blanks. */
@@ -1970,7 +1974,7 @@ document.addEventListener('keydown', e => {
   else if (S.finish) return;
   else if (k === ' '){ e.preventDefault(); const b = document.getElementById('playbtn'); if (b) b.click(); }
   else if (k === 'h' || k === 'H'){ S.hint = Math.min(4, S.hint + 1); render(); }
-  else if (k === 'a' || k === 'A'){ S.hint = S.hint >= 4 ? 0 : 4; render(); }        /* show / hide the full answer */
+  else if (k === 'j' || k === 'J' || k === 'a' || k === 'A'){ S.hint = S.hint >= 4 ? 0 : 4; render(); }        /* show / hide the full answer */
   else if (k === 'c' || k === 'C'){ clearDraft(false); }
   else if (/^[1-4]$/.test(k)){ rate(Number(k)); }
 });
