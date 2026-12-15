@@ -123,9 +123,10 @@ textarea{min-height:240px;resize:vertical;line-height:1.5}
 .src .meta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;color:var(--muted);font-size:.9rem}
 .dir{font-weight:700;color:var(--ink)}
 .play{display:flex;align-items:center;gap:12px}
-.playbtn{width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;flex:none}
+.playbtn{width:56px;height:56px;border-radius:50%;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);display:grid;place-items:center;flex:none}   /* same plain look as the 上一段 / 下一段 buttons */
+.playbtn:hover{border-color:var(--muted)}
 .playbtn svg{width:24px;height:24px}
-.playbtn.speaking{background:var(--margin);color:#fff}
+.playbtn.speaking{background:var(--line);border-color:var(--muted)}      /* while playing: the icon turns into a stop square, no colour needed */
 .plays{color:var(--muted);font-size:.85rem}
 .srctext{margin-top:12px;font-size:1.15rem;line-height:1.6}
 .srctext.hidden{all:unset;display:block;margin-top:12px;cursor:pointer;color:var(--muted);border:1px dashed var(--rule);border-radius:10px;padding:10px 12px;font-size:.95rem}
@@ -1500,7 +1501,7 @@ function viewHome(){
     h += `<section class="resume"><div class="lbl">上次学到</div>
       <div class="t">${esc(last.title)}</div>
       <div class="sub">第 ${p} / ${n} 段</div>
-      <button class="btn primary" data-act="open" data-id="${esc(last.id)}">继续</button></section>`;
+      <button class="btn on" data-act="open" data-id="${esc(last.id)}">继续</button></section>`;
   }
   h += `<div class="row" style="justify-content:space-between;margin-top:18px">
       <span class="summary" style="margin:0">共 ${list.length} 篇，累计学完 ${totalDone} 遍</span>
@@ -1620,7 +1621,7 @@ function viewStudy(){
   const k = list.indexOf(S.idx);
   h += `<nav class="foot"><div class="wrap">
     <button class="btn" data-act="prev" ${k <= 0 ? 'disabled' : ''}>上一段 <span class="kb">P</span></button>
-    <button class="btn primary" data-act="next">${k >= list.length - 1 ? '完成' : '下一段'} <span class="kb">N</span></button></div></nav>`;
+    <button class="btn" data-act="next">${k >= list.length - 1 ? '完成' : '下一段'} <span class="kb">N</span></button></div></nav>`;
   return h;
 }
 function typingHTML(s){
@@ -1842,7 +1843,7 @@ function todayRowHTML(d, kind, today){
   const n = d.segs.length, id = esc(d.id), isDone = doneOn(d, today);
   const prog = d.pos > 0 ? `学到第 ${Math.min(d.pos + 1, n)} / ${n} 段` : `${n} 段`;
   const facts = `<span>${prog}</span><span>学完 ${(d.completions || []).length} 遍</span>${isDone ? '<span class="ok">✓ 今天学完了</span>' : ''}`;
-  const open = (label, primary, extra) => `<button class="btn small${primary ? ' primary' : ''}" data-act="plan-open" data-id="${id}" data-back="home"${extra || ''}>${label}</button>`;
+  const open = (label, primary, extra) => `<button class="btn small${primary ? ' on' : ''}" data-act="plan-open" data-id="${id}" data-back="home"${extra || ''}>${label}</button>`;
   const skip = `<button class="btn small ghost" data-act="plan-skip" data-id="${id}" title="今天先不学，之后随时可以放回来">今天不学了</button>`;
   const btns = kind === 'todo' ? open(d.pos > 0 ? '继续' : '开始', true) + skip
     : kind === 'done' ? open('再学一遍', false) + skip
