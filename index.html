@@ -214,10 +214,12 @@ input[type=range]{width:100%}
 .calnav .tag{margin-left:8px}
 .cc{display:flex;flex-direction:column;gap:3px;min-width:0}
 .wd{display:none;color:var(--muted);font-size:.8rem}
+.calgrid.month .chip{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}   /* two lines: the date and the title both stay readable */
 .calgrid.week .cell{min-height:190px}
 .calgrid.week .chip{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 .daypanel.over{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 8%, var(--sheet))}
 .chip .cd{margin-left:6px;color:var(--muted);font-size:.74rem;font-weight:400}
+.chip .cdp{margin-right:5px;color:var(--muted);font-size:.68rem;font-weight:700;font-variant-numeric:tabular-nums}
 .cell{background:var(--sheet);border:1px solid var(--line);border-radius:10px;min-height:88px;padding:4px 5px;display:flex;flex-direction:column;gap:3px;cursor:pointer;min-width:0}
 .cell.out{opacity:.5}
 .cell.sel{outline:2px solid var(--accent);outline-offset:-1px}
@@ -246,15 +248,26 @@ input[type=range]{width:100%}
 .todaycard{margin-top:18px;padding-left:22px;position:relative;overflow:hidden}
 .todaycard::before{content:"";position:absolute;left:10px;top:0;bottom:0;width:2px;background:var(--accent);opacity:.8}
 .todaycard .lbl{color:var(--muted);font-size:.9rem;margin-bottom:8px}
-.todaycard .btn.ghost{margin-top:10px}
+.todaycard .opencal{margin-top:12px}
+.todaycard .tcount{margin-left:10px;color:var(--ink);font-weight:700}
 .btn.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb, var(--accent) 14%, var(--sheet))}
 .todaycard .prow{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+.todaycard .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.todaycard .alldone{margin:2px 0 0;font-size:1rem}
+.donebox{margin-top:14px;padding-top:10px;border-top:1px dashed var(--rule)}
+.donebox .dl{color:var(--r4);font-weight:700;font-size:.9rem;margin-bottom:6px}
+.dlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.dlist li{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted)}
+.dlist li span{min-width:0;overflow-wrap:anywhere}
 @media (max-width:520px){
+  .todaycard .prow{grid-template-columns:1fr}
+  .todaycard .acts{justify-content:flex-start}
   .calgrid{gap:3px}
   .calgrid.month .cell{min-height:60px;padding:3px}
-  .calgrid.month .cell .chip{font-size:0;height:6px;padding:0;border-radius:3px;border-width:0;background:var(--accent);opacity:.75}
+  .calgrid.month .cell .chip{display:block;white-space:nowrap;font-size:0;height:6px;padding:0;border-radius:3px;border-width:0;background:var(--accent);opacity:.75}
   .calgrid.month .cell .chip.done{background:var(--r4);opacity:1}
   .calgrid.month .cell .chip.late{background:var(--margin)}
+  .calgrid.month .cell .chip .cdp{display:none}
   .calgrid.month .wd{display:none}
   /* on a phone the week is a list: one row per day */
   .calgrid.week{grid-template-columns:1fr;gap:6px}
@@ -1698,7 +1711,7 @@ function dayTitle(date){
 }
 function chipHTML(d, date){
   const done = doneOn(d, date), late = !done && date < todayStr();
-  return `<span class="chip${done ? ' done' : ''}${late ? ' late' : ''}" draggable="true" data-drag="${esc(d.id)}" data-from="${date}" title="${esc(d.title)}${done ? '（已学完）' : late ? '（还没学完）' : ''}">${done ? '✓ ' : ''}${esc(d.title)}</span>`;
+  return `<span class="chip${done ? ' done' : ''}${late ? ' late' : ''}" draggable="true" data-drag="${esc(d.id)}" data-from="${date}" title="${esc(d.title)}${appearedOf(d) ? '，出现时间 ' + appearedOf(d) : ''}${done ? '（已学完）' : late ? '（还没学完）' : ''}">${done ? '✓ ' : ''}${appearedOf(d) ? `<span class="cdp">${shortDate(appearedOf(d))}</span>` : ''}${esc(d.title)}</span>`;
 }
 /* "2026-12-08" -> "12/8" (with the year when it is not this year) */
 function shortDate(s){
@@ -1803,16 +1816,25 @@ function planBtn(d){
   const on = planOf(d).indexOf(todayStr()) >= 0;
   return `<button class="btn small${on ? ' on' : ' ghost'}" data-act="plan-today" data-id="${esc(d.id)}" aria-pressed="${on}" title="${on ? '今天的学习列表里有这篇，点一下移出' : '加入今天的学习列表'}">${on ? '✓ 今天要学' : '＋ 加入今天'}</button>`;
 }
+/* Home: today's plan. What is still to do stays on top; what was finished today moves down into its own
+   "已完成" box, so the list only shows what is left. */
 function todayCardHTML(){
   const today = todayStr(), items = plannedOn(today);
   if (!items.length) return '';
-  return `<section class="todaycard"><div class="lbl">今日计划 · ${dayTitle(today)}</div>
-    <ul class="plist">${items.map(d => {
-      const done = doneOn(d, today);
-      return `<li class="prow"><div class="pt"><b>${esc(d.title)}</b><div class="facts">${done ? '<span class="ok">✓ 今天学完了</span>' : `<span>${d.pos > 0 ? `学到第 ${Math.min(d.pos + 1, d.segs.length)} / ${d.segs.length} 段` : `${d.segs.length} 段`}</span>`}</div></div>
-        <button class="btn small${done ? '' : ' primary'}" data-act="plan-open" data-id="${esc(d.id)}" data-back="home">${done ? '再学一遍' : d.pos > 0 ? '继续' : '开始'}</button></li>`;
-    }).join('')}</ul>
-    <button class="btn small ghost" data-act="calendar">打开日历</button></section>`;
+  const todo = items.filter(d => !doneOn(d, today)), done = items.filter(d => doneOn(d, today));
+  let h = `<section class="todaycard"><div class="lbl">今日计划 · ${dayTitle(today)}<span class="tcount">${todo.length ? `还剩 ${todo.length} 篇` : '全部完成'}${done.length ? ` · 已完成 ${done.length} 篇` : ''}</span></div>`;
+  if (todo.length){
+    h += `<ul class="plist">${todo.map(d => `<li class="prow"><div class="pt"><b>${esc(d.title)}</b><div class="facts"><span>${d.pos > 0 ? `学到第 ${Math.min(d.pos + 1, d.segs.length)} / ${d.segs.length} 段` : `${d.segs.length} 段`}</span></div></div>
+        <div class="acts"><button class="btn small primary" data-act="plan-open" data-id="${esc(d.id)}" data-back="home">${d.pos > 0 ? '继续' : '开始'}</button>
+        <button class="btn small ghost" data-act="plan-del" data-id="${esc(d.id)}" data-date="${today}" title="从今天的计划里拿掉，不学了">今天不学了</button></div></li>`).join('')}</ul>`;
+  } else {
+    h += `<p class="alldone ok">✓ 今天计划的都学完了</p>`;
+  }
+  if (done.length){
+    h += `<div class="donebox"><div class="dl">✓ 今天已完成</div><ul class="dlist">${done.map(d =>
+      `<li><span>${esc(d.title)}</span><button class="btn small ghost" data-act="plan-open" data-id="${esc(d.id)}" data-back="home">再学一遍</button></li>`).join('')}</ul></div>`;
+  }
+  return h + `<button class="btn small ghost opencal" data-act="calendar">打开日历</button></section>`;
 }
 
 /* ---------- render ---------- */
