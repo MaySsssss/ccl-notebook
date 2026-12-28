@@ -1559,7 +1559,7 @@ function viewHome(){
     const n = last.segs.length, p = Math.min((last.pos||0)+1, n);
     h += `<section class="resume"><div class="lbl">上次学到</div>
       <div class="t">${esc(last.title)}</div>
-      <div class="sub">第 ${p} / ${n} 段</div>
+      <div class="sub">第 ${p} / ${n} 段${appearedOf(last) ? ` · 出现 ${shortDate(appearedOf(last))}` : ''}</div>
       <button class="btn on" data-act="open" data-id="${esc(last.id)}">继续</button></section>`;
   }
   return h + '<div style="height:40px"></div></main>';
@@ -1941,7 +1941,7 @@ function planBtn(d){
 function todayRowHTML(d, kind, today, sortable){
   const n = d.segs.length, id = esc(d.id), isDone = doneOn(d, today);
   const prog = d.pos > 0 ? `学到第 ${Math.min(d.pos + 1, n)} / ${n} 段` : `${n} 段`;
-  const facts = `<span>${prog}</span><span>学完 ${(d.completions || []).length} 遍</span>${isDone ? '<span class="ok">✓ 今天学完了</span>' : ''}`;
+  const facts = `<span>${prog}</span><span>学完 ${(d.completions || []).length} 遍</span>${appearedOf(d) ? `<span>出现 ${shortDate(appearedOf(d))}</span>` : ''}${isDone ? '<span class="ok">✓ 今天学完了</span>' : ''}`;
   const open = (label, primary, extra) => `<button class="btn small${primary ? ' on' : ''}" data-act="plan-open" data-id="${id}" data-back="home"${extra || ''}>${label}</button>`;
   const skip = `<button class="btn small ghost" data-act="plan-skip" data-id="${id}" title="今天先不学，之后随时可以放回来">今天不学了</button>`;
   const btns = kind === 'todo' ? open(d.pos > 0 ? '继续' : '开始', true) + skip
