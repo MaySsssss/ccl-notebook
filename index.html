@@ -310,6 +310,23 @@ input[type=range]{width:100%}
   .calgrid.week .chip{font-size:.85rem;padding:3px 8px}
   .more{font-size:.62rem}
 }
+/* rounds and tags */
+.roundbar{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px}
+.seg.add{border-style:dashed}
+.subbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.chiprow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.chiprow .cl{color:var(--muted);font-size:.85rem}
+.tag.utag{border-color:var(--accent);color:var(--accent)}
+.past{display:grid;grid-template-columns:auto minmax(40px,1fr) auto;gap:8px;align-items:center;color:var(--muted);font-size:.8rem;font-weight:400}
+.past .bar{height:5px;opacity:.75}
+.past-seg{margin:10px 0 0;color:var(--muted)}
+.tagedit{display:grid;gap:8px;border-top:1px dashed var(--rule);padding-top:8px}
+.tagedit .chiprow{margin-top:0}
+.tagedit .row input[type=text]{flex:1;width:auto;min-width:120px;padding:6px 10px;min-height:36px;border-radius:9px}
+.roundpick{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.roundpick .pick{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.roundpick .pick.on{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 10%, var(--sheet))}
+.roundpick .pn{flex:1;gap:4px}
 @media (prefers-reduced-motion:no-preference){
   .card{animation:none}
 }
@@ -340,7 +357,8 @@ const S = {
   mode:'loading', dialogs:{}, meta:{}, view:'home',
   cur:null, idx:0, hint:0, filter:'all', showSrc:!prefs.hideSource, finish:false, plays:0,
   importText:'', parsed:null, parseErr:'', confirmDel:null, notice:'', syncErr:'', slow:false, stamped:false,
-  remoteMsg:'', syncNote:'', fileErr:'', readMsg:'', ghMsg:'', ghErr:'', ghRepo:'', ghToken:'', draft:'', skipOpen:false
+  remoteMsg:'', syncNote:'', fileErr:'', readMsg:'', ghMsg:'', ghErr:'', ghRepo:'', ghToken:'', draft:'', skipOpen:false,
+  sround:0, pick:null, libAll:false, libKeys:[], tagEdit:null, tagDraft:''
 };
 
 /* ---------- storage ---------- */
@@ -583,31 +601,106 @@ function fmtDate(iso){
   if (days < 7) return days + ' 天前';
   return (d.getMonth()+1) + ' 月 ' + d.getDate() + ' 日';
 }
-function ratingCounts(d){
-  const c = [0,0,0,0,0];
-  d.segs.forEach((s, i) => { c[(d.ratings && d.ratings[i]) || 0]++; });
+/* ---------- study rounds ----------
+   Round 1 is the progress stored on the dialog itself (ratings, pos, completions), exactly as before rounds existed.
+   Later rounds live in d.rounds[n] = {on, ratings, ratingsAt, pos, completions, at}, so starting a new round never
+   touches an earlier one. Every dialog is in round 1; a later round holds only the dialogs picked for it. */
+function roundRec(d, n){ return (d && d.rounds && d.rounds[n]) || null; }
+function inRound(d, n){ const p = roundRec(d, n); return n === 1 || !!(p && p.on); }
+function maxRound(){
+  let m = 1;
+  Object.values(S.dialogs).forEach(d => Object.keys(d.rounds || {}).forEach(k => { m = Math.max(m, Number(k) || 1); }));
+  return m;
+}
+/* The round being studied. A round picked by hand is remembered until a newer round appears. */
+function curRound(){
+  if (S.view === 'study' && S.sround) return S.sround;       /* fixed while the study page is open */
+  const max = maxRound(), m = S.meta;
+  return (m.round >= 1 && m.round <= max && m.roundMax === max) ? m.round : max;
+}
+function setRound(n){ S.meta.round = n; S.meta.roundMax = maxRound(); persist('meta'); }
+/* progress of a dialog in a round, for reading */
+function prog(d, n){
+  n = n || curRound();
+  return n === 1 ? d : roundRec(d, n) || {ratings:{}, ratingsAt:{}, pos:0, completions:[]};
+}
+/* the same, for writing: studying a dialog in a later round puts it into that round */
+function editProg(d, n){
+  n = n || curRound();
+  if (n === 1) return d;
+  d.rounds = d.rounds || {};
+  const p = d.rounds[n] || (d.rounds[n] = {on:true, ratings:{}, ratingsAt:{}, pos:0, completions:[]});
+  p.on = true;
+  p.at = new Date(Math.max(Date.now(), tms(p.at) + 1)).toISOString();
+  return p;
+}
+function allProgs(d){ return [d].concat(Object.values(d.rounds || {})); }
+function pastRounds(d, n){ const out = []; for (let i = 1; i < n; i++) if (inRound(d, i)) out.push(i); return out; }
+/* how the earlier rounds went, as a reference */
+function pastHTML(d, n){
+  return pastRounds(d, n).map(i => {
+    const c = ratingCounts(d, i);
+    return `<span class="past"><span>第 ${i} 轮</span>${barHTML(d, i)}<span>熟练 ${c[4]}，不熟 ${c[1]+c[2]}${c[0] ? `，未评 ${c[0]}` : ''}</span></span>`;
+  }).join('');
+}
+function segHistoryHTML(d, i, n){
+  const rows = pastRounds(d, n).map(r => {
+    const l = (prog(d, r).ratings || {})[i] || 0;
+    return `<span><i style="background:var(--r${l})"></i>第 ${r} 轮：${l ? LEVELS[l-1].name : '未评'}</span>`;
+  });
+  return rows.length ? `<div class="legend past-seg"><span>这一段之前</span>${rows.join('')}</div>` : '';
+}
+
+/* ---------- tags ---------- */
+function tagsOf(d){ return d && Array.isArray(d.tags) ? d.tags.filter(x => typeof x === 'string' && x) : []; }
+function parseTags(s){ return [...new Set(String(s || '').split(/[,，、;；]/).map(x => x.trim().slice(0, 20)).filter(Boolean))]; }
+function zhSort(arr){ return arr.sort((a, b) => a.localeCompare(b, 'zh')); }
+function allTags(){ return zhSort([...new Set(Object.values(S.dialogs).flatMap(tagsOf))]); }
+function allTypes(){ return zhSort([...new Set(Object.values(S.dialogs).map(d => d.domain).filter(Boolean))]); }
+function writeTags(d, tags){
+  d.tags = tags;
+  d.tagsAt = new Date(Math.max(Date.now(), tms(d.tagsAt) + 1)).toISOString();
+}
+function setTags(id, tags){
+  const d = S.dialogs[id]; if (!d) return;
+  writeTags(d, tags); bumpSync(d); persist(id);
+}
+/* filter keys are "type:Medical" or "tag:难" */
+function hasKey(d, k){ return k.indexOf('type:') === 0 ? d.domain === k.slice(5) : tagsOf(d).indexOf(k.slice(4)) >= 0; }
+function groupChips(act, isOn){
+  const row = (label, prefix, names) => names.length ? `<div class="chiprow"><span class="cl">${label}</span>${names.map(name => {
+    const k = prefix + name, on = isOn(k);
+    return `<button class="seg${on ? ' on' : ''}" data-act="${act}" data-k="${esc(k)}" aria-pressed="${on}">${esc(name)}</button>`;
+  }).join('')}</div>` : '';
+  return row('类型', 'type:', allTypes()) + row('标签', 'tag:', allTags());
+}
+function userTagsHTML(d){ return tagsOf(d).map(t => `<span class="tag utag">${esc(t)}</span>`).join(''); }
+
+function ratingCounts(d, n){
+  const c = [0,0,0,0,0], r = prog(d, n).ratings || {};
+  d.segs.forEach((s, i) => { c[r[i] || 0]++; });
   return c;
 }
-function barHTML(d){
-  const c = ratingCounts(d), n = d.segs.length || 1;
+function barHTML(d, round){
+  const c = ratingCounts(d, round), n = d.segs.length || 1;
   return '<div class="bar" aria-hidden="true">' + [4,3,2,1].map(l => c[l] ? `<span style="width:${c[l]/n*100}%;background:var(--r${l})"></span>` : '').join('') + '</div>';
 }
 function curDialog(){ return S.cur ? S.dialogs[S.cur] : null; }
-function weakList(d){ return d.segs.map((s,i) => i).filter(i => ((d.ratings && d.ratings[i]) || 0) <= 2); }
+function weakList(d){ const r = prog(d).ratings || {}; return d.segs.map((s,i) => i).filter(i => (r[i] || 0) <= 2); }
 function navList(d){ return S.filter === 'weak' ? weakList(d) : d.segs.map((s,i) => i); }
 /* library order: by last studied, the date a question appeared, type (domain), times studied or familiarity */
 const SORTS = {recent:'最近学习', date:'出现时间', type:'类型', times:'学过次数', familiar:'熟悉度'};
 const SORT_DEFAULT_DIR = {recent:'desc', date:'desc', type:'asc', times:'asc', familiar:'asc'};
 const SORT_DIR_LABEL = {recent:['最久在前','最近在前'], date:['最早在前','最新在前'], type:['A → Z','Z → A'], times:['少 → 多','多 → 少'], familiar:['不熟在前','熟练在前']};
 function familiarity(d){
-  const n = d.segs.length || 1; let sum = 0;
-  d.segs.forEach((s, i) => { sum += (d.ratings && d.ratings[i]) || 0; });
+  const n = d.segs.length || 1, r = prog(d).ratings || {}; let sum = 0;
+  d.segs.forEach((s, i) => { sum += r[i] || 0; });
   return sum / (4 * n);                               /* 0 = nothing rated … 1 = every segment 熟练 */
 }
 function sortedDialogs(){
   const by = SORTS[prefs.sortBy] ? prefs.sortBy : 'recent';
   const dir = prefs.sortDir === 'asc' ? 1 : -1;
-  const val = d => by === 'date' ? appearedOf(d) : by === 'type' ? (d.domain || '') : by === 'times' ? (d.completions || []).length
+  const val = d => by === 'date' ? appearedOf(d) : by === 'type' ? (d.domain || '') : by === 'times' ? (prog(d).completions || []).length
     : by === 'familiar' ? familiarity(d) : String(d.updated || d.created || '');
   return Object.entries(S.dialogs).map(([id, d]) => Object.assign({id}, d)).sort((a, b) => {
     const x = val(a), y = val(b);
@@ -664,7 +757,7 @@ function reorderDay(date, ids){
     bumpSync(d); persist(id);
   });
 }
-function doneOn(d, date){ return (d.completions || []).some(c => ymd(c) === date); }   /* finished a full pass that day */
+function doneOn(d, date){ return allProgs(d).some(p => (p.completions || []).some(c => ymd(c) === date)); }   /* finished a full pass that day, in any round */
 /* "不学了": a planned day the user put aside. The dialog stays planned (and can be brought back), it is just not in the to-do list. */
 function skipOf(d){ return Array.isArray(d.skip) ? d.skip.filter(x => DATE_RE.test(x)) : []; }
 function skippedOn(d, date){ return skipOf(d).indexOf(date) >= 0; }
@@ -707,17 +800,21 @@ function markStudied(d){
 /* was this dialog started on that day? The other checks cover days from before d.studied was recorded. */
 function studiedOn(d, date){
   return studiedOf(d).indexOf(date) >= 0 || doneOn(d, date)
-    || Object.values(d.ratingsAt || {}).some(t => ymd(t) === date)
-    || (d.pos > 0 && ymd(d.updated) === date);
+    || allProgs(d).some(p => Object.values(p.ratingsAt || {}).some(t => ymd(t) === date))
+    || (allProgs(d).some(p => p.pos > 0) && ymd(d.updated) === date);
 }
 function openDialog(id, opts){
   const d = S.dialogs[id]; if (!d) return;
-  if (markStudied(d)) persist(id);
+  const round = curRound(), joined = !inRound(d, round);
+  if (joined){ editProg(d, round); bumpSync(d); }
+  if (markStudied(d) || joined) persist(id);
   S.back = (opts && opts.back) || '';                /* where the "←" in the study page goes back to */
-  S.cur = id; S.view = 'study'; S.finish = false; S.stamped = false; S.syncNote = ''; S.readMsg = '';
+  S.sround = round;
+  S.cur = id; S.view = 'study'; S.finish = false; S.stamped = false; S.syncNote = '';
+  S.readMsg = joined ? '这篇已加入第 ' + round + ' 轮。' : '';
   S.filter = (opts && opts.filter) || 'all';
   if (opts && opts.fromStart) S.idx = S.filter === 'weak' ? (weakList(d)[0] ?? 0) : 0;
-  else S.idx = Math.min(d.pos || 0, d.segs.length - 1);
+  else S.idx = Math.min(prog(d).pos || 0, d.segs.length - 1);
   if (S.filter === 'weak'){ const wl = weakList(d); if (wl.length && wl.indexOf(S.idx) < 0) S.idx = wl.find(i => i >= S.idx) ?? wl[0]; }
   resetSeg();
   S.meta.lastId = id; persist('meta');
@@ -729,7 +826,7 @@ function goTo(i){
   const d = curDialog(); if (!d) return;
   S.idx = Math.max(0, Math.min(i, d.segs.length - 1)); S.finish = false;
   resetSeg();
-  if (S.filter === 'all'){ d.pos = S.idx; touch(d); persist(S.cur); }
+  if (S.filter === 'all'){ editProg(d).pos = S.idx; touch(d); persist(S.cur); }
   render(); window.scrollTo(0,0);
 }
 function step(dir){
@@ -741,7 +838,7 @@ function step(dir){
   const nk = k + dir;
   if (nk >= list.length){
     S.finish = true; S.stamped = false; resetSeg();
-    if (S.filter === 'all'){ d.pos = 0; touch(d); persist(S.cur); }
+    if (S.filter === 'all'){ editProg(d).pos = 0; touch(d); persist(S.cur); }
     render(); window.scrollTo(0,0); return;
   }
   if (nk < 0) return;
@@ -749,21 +846,23 @@ function step(dir){
 }
 function rate(l){
   const d = curDialog(); if (!d) return;
-  d.ratings = d.ratings || {}; d.ratingsAt = d.ratingsAt || {};
-  d.ratings[S.idx] = l; d.ratingsAt[S.idx] = new Date().toISOString(); markStudied(d); touch(d); persist(S.cur);
+  const p = editProg(d);
+  p.ratings = p.ratings || {}; p.ratingsAt = p.ratingsAt || {};
+  p.ratings[S.idx] = l; p.ratingsAt[S.idx] = new Date().toISOString(); markStudied(d); touch(d); persist(S.cur);
   if (prefs.autoNext){ render(); setTimeout(() => step(1), 280); }
   else render();
 }
 function stampDone(){
   const d = curDialog(); if (!d) return;
-  d.completions = d.completions || [];
-  d.completions.push(new Date().toISOString());
+  const p = editProg(d);
+  p.completions = p.completions || [];
+  p.completions.push(new Date().toISOString());
   markStudied(d);
   touch(d); persist(S.cur); S.stamped = true; render();
 }
 function undoStamp(){
-  const d = curDialog(); if (!d || !d.completions || !d.completions.length) return;
-  d.completions.pop(); touch(d); persist(S.cur); S.stamped = false; render();
+  const d = curDialog(); if (!d || !(prog(d).completions || []).length) return;
+  editProg(d).completions.pop(); touch(d); persist(S.cur); S.stamped = false; render();
 }
 /* Saving an import does not start practice: it shows a short "saved" panel with the next choices. */
 function saveImport(asNew){
@@ -779,7 +878,7 @@ function saveImport(asNew){
     const d = S.dialogs[id];
     const keep = d.segs.length === p.segs.length;
     Object.assign(d, {title, domain:p.domain, source:p.source, briefing:p.briefing, segs:p.segs});
-    if (!keep){ d.ratings = {}; d.pos = 0; delete d.ratingsAt; }
+    if (!keep) resetProgress(d);
     d.cedit = now; d.lock = true;                    /* text replaced here: dialogs.json must not overwrite it */
     if (picked && picked !== (ymd(d.created) || ymd(d.updated))) d.appeared = picked; else delete d.appeared;
     touch(d);
@@ -804,7 +903,7 @@ function findExisting(p){
 /* ---------- editing a dialog: title, type, source, briefing, date, and every segment's text and translation ---------- */
 function openEdit(id){
   const d = S.dialogs[id]; if (!d) return;
-  S.edit = {id, err:'', title:d.title || '', domain:d.domain || '', source:d.source || '', briefing:d.briefing || '',
+  S.edit = {id, err:'', title:d.title || '', domain:d.domain || '', tags:tagsOf(d).join('，'), source:d.source || '', briefing:d.briefing || '',
     appeared:appearedOf(d), segs:d.segs.map((s, i) => ({orig:i, text:s.text, ref:s.ref || ''}))};
   S.view = 'edit'; render(); window.scrollTo(0,0);
 }
@@ -821,15 +920,22 @@ function saveEdit(){
   const clash = Object.entries(S.dialogs).some(([id, o]) => id !== e.id && (source ? o.source === source : (!o.source && o.title === title)));
   if (clash){ e.err = source ? '题库里已经有另一篇用了这个 Source 链接。' : '题库里已经有另一篇用了这个标题（没有 Source 时按标题区分）。'; render(); return; }
   const oldKey = pkey(d), now = new Date().toISOString();
-  const ratings = {}, ratingsAt = {};
-  let pos = 0;
-  segs.forEach((s, i) => {
-    if (s.orig >= 0 && d.ratings && d.ratings[s.orig]){ ratings[i] = d.ratings[s.orig]; if (d.ratingsAt && d.ratingsAt[s.orig]) ratingsAt[i] = d.ratingsAt[s.orig]; }
-    if (s.orig === d.pos) pos = i;
-  });
+  /* move every round's ratings and position along with their segments */
+  const remap = p => {
+    const ratings = {}, ratingsAt = {};
+    let pos = 0;
+    segs.forEach((s, i) => {
+      if (s.orig >= 0 && p.ratings && p.ratings[s.orig]){ ratings[i] = p.ratings[s.orig]; if (p.ratingsAt && p.ratingsAt[s.orig]) ratingsAt[i] = p.ratingsAt[s.orig]; }
+      if (s.orig === p.pos) pos = i;
+    });
+    Object.assign(p, {ratings, ratingsAt, pos:Math.min(pos, segs.length - 1)});
+  };
+  remap(d);
+  Object.keys(d.rounds || {}).forEach(n => { const on = d.rounds[n].on; const p = editProg(d, Number(n)); p.on = on; remap(p); });
+  const tags = parseTags(e.tags);
+  if (jstr(tags) !== jstr(tagsOf(d))) writeTags(d, tags);
   d.title = title; d.domain = e.domain.trim(); d.source = source; d.briefing = e.briefing.trim();
   d.segs = segs.map(s => ({text:s.text, ref:s.ref, lang:HAN.test(s.text) ? 'zh' : 'en'}));
-  d.ratings = ratings; d.ratingsAt = ratingsAt; d.pos = Math.min(pos, d.segs.length - 1);
   if (/^\d{4}-\d{2}-\d{2}$/.test(e.appeared) && e.appeared !== (ymd(d.created) || ymd(d.updated))) d.appeared = e.appeared; else delete d.appeared;
   d.cedit = now; d.lock = true;                         /* edited here: dialogs.json must not overwrite it */
   const newKey = pkey(d);
@@ -849,6 +955,8 @@ function viewEdit(){
   h += `<main class="wrap">
     <div class="field"><label for="e-title">标题</label><input type="text" id="e-title" data-ef="title" value="${esc(e.title)}"></div>
     <div class="field"><label for="e-domain">类型</label><input type="text" id="e-domain" data-ef="domain" value="${esc(e.domain)}" placeholder="例如 Medical、Social Welfare"></div>
+    <div class="field"><label for="e-tags">标签</label><input type="text" id="e-tags" data-ef="tags" value="${esc(e.tags)}" placeholder="用逗号分开，例如 高频，难">
+      <span class="hint">开新一轮时可以按标签挑题。</span></div>
     <div class="field"><label for="e-source">Source 链接</label><input type="text" id="e-source" data-ef="source" value="${esc(e.source)}" autocapitalize="off" spellcheck="false">
       <span class="hint">跨设备同步时靠它认出是同一篇，改了的话会被当作一篇新的。</span></div>
     <div class="field"><label for="e-date">这道题出现的时间</label><input type="date" id="e-date" data-ef="appeared" value="${esc(e.appeared)}"></div>
@@ -1001,8 +1109,13 @@ function contentKey(d){
 function applyContent(d, c){
   const keep = d.segs.length === c.segs.length;
   Object.assign(d, {title:c.title, domain:c.domain, source:c.source, briefing:c.briefing, segs:c.segs});
-  if (!keep){ d.ratings = {}; d.pos = 0; delete d.ratingsAt; }
+  if (!keep) resetProgress(d);
   return !keep;
+}
+/* the number of segments changed: the old ratings no longer line up, in any round */
+function resetProgress(d){
+  d.ratings = {}; d.pos = 0; delete d.ratingsAt;
+  Object.keys(d.rounds || {}).forEach(n => { const on = d.rounds[n].on; const p = editProg(d, Number(n)); p.on = on; p.ratings = {}; p.ratingsAt = {}; p.pos = 0; });
 }
 function safeKey(k){ return typeof k === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(k) && k !== '__proto__'; }
 function hasDialog(k){ return safeKey(k) && Object.prototype.hasOwnProperty.call(S.dialogs, k); }
@@ -1133,6 +1246,7 @@ function pkey(d){ return d.source ? 'src:' + d.source : 'title:' + d.title; }
 function progEntry(d){
   return {title:d.title, segs:d.segs.length, ratings:d.ratings || {}, ratingsAt:d.ratingsAt || {}, pos:d.pos || 0,
     completions:d.completions || [], appeared:d.appeared || '', plan:planOf(d), skip:skipOf(d), order:d.order || null, studied:studiedOf(d),
+    rounds:d.rounds || {}, tags:tagsOf(d), tagsAt:d.tagsAt || '',
     updated:d.updated, psync:pstamp(d)};
 }
 function segFields(o){ return {ratings:o.ratings || {}, ratingsAt:o.ratingsAt || {}}; }
@@ -1204,12 +1318,26 @@ function schedulePush(){
   clearTimeout(ghTimer);
   ghTimer = setTimeout(() => { ghTimer = null; syncProgress(false); }, 15000);
 }
+/* Later rounds from both sides: ratings are merged segment by segment, the rest (in the round or not, position,
+   completions) comes from whichever side changed that round last. A round only one side knows is kept. */
+function mergeRounds(lr, rr){
+  lr = lr || {}; rr = rr || {};
+  const out = {};
+  new Set([...Object.keys(lr), ...Object.keys(rr)]).forEach(n => {
+    const a = lr[n], b = rr[n];
+    if (!a || !b){ out[n] = clone(a || b); return; }
+    const ta = tms(a.at), tb = tms(b.at);
+    const m = mergeSegMap(a.ratings, a.ratingsAt, ta, b.ratings, b.ratingsAt, tb);
+    out[n] = Object.assign(clone(tb > ta ? b : a), {ratings:m.val, ratingsAt:m.at});
+  });
+  return out;
+}
 /* mode: 'both' (automatic), 'pull' (only change this page) or 'push' (only change GitHub's copy) */
 function mergeProgress(rd, mode){
   const doPull = mode !== 'push', doPush = mode !== 'pull';
   const next = Object.assign(Object.create(null), rd);   /* keeps entries for dialogs this device doesn't have */
   const removed = (S.meta && S.meta.removed) || [];
-  const canApply = S.view !== 'study' && S.view !== 'edit' && doPull;
+  const canApply = S.view !== 'study' && S.view !== 'edit' && doPull;   /* the study page and the editor are left alone */
   let applied = 0, changed = false, skippedNewer = 0;
   if (doPush) removed.forEach(k => { if (k in next){ delete next[k]; changed = true; } });
   for (const [id, d] of Object.entries(S.dialogs)){
@@ -1235,10 +1363,17 @@ function mergeProgress(rd, mode){
     }
     const st = [...new Set(studiedOf(d).concat(studiedOf(r)))].sort();          /* study days: both sides' are kept */
     if (doPush && jstr(studiedOf(next[key])) !== jstr(st)){ next[key] = Object.assign({}, next[key], {studied:st}); changed = true; }
+    const rounds = mergeRounds(d.rounds, r.rounds);
+    const tg = tms(r.tagsAt) > tms(d.tagsAt) ? {tags:tagsOf(r), tagsAt:r.tagsAt} : {tags:tagsOf(d), tagsAt:d.tagsAt || ''};
+    if (doPush && jstr([next[key].rounds || {}, tagsOf(next[key]), next[key].tagsAt || '']) !== jstr([rounds, tg.tags, tg.tagsAt])){
+      next[key] = Object.assign({}, next[key], {rounds}, tg); changed = true;
+    }
     /* "同步到 GitHub" never overwrites a newer copy on GitHub; it only counts them so the page can say so */
     if (!doPull && remoteNewer && jstr([Number(r.pos) || 0, r.completions || [], r.appeared || '', r.plan || [], r.skip || [], r.order || null]) !== jstr([d.pos || 0, d.completions || [], d.appeared || '', planOf(d), skipOf(d), d.order || null])) skippedNewer++;
     if (!canApply) continue;                          /* never change the screen under the user */
     if (jstr(studiedOf(d)) !== jstr(st)){ d.studied = st; persist(id); }
+    if (jstr(d.rounds || {}) !== jstr(rounds)){ d.rounds = clone(rounds); persist(id); applied++; }
+    if ((d.tagsAt || '') !== tg.tagsAt){ d.tags = tg.tags.slice(); d.tagsAt = tg.tagsAt; persist(id); applied++; }
     const segChanged = jstr(segFields(d)) !== jstr(seg);
     if (!remoteNewer && !segChanged) continue;
     if (remoteNewer){                                 /* position, completions and date come from the newer side as a whole */
@@ -1548,15 +1683,18 @@ function mainBar(current){
     tab('library', '题库') + tab('calendar', '日历', '学习日历') + tab('settings', '设置', '设置'));
 }
 function viewHome(){
-  const last = S.meta.lastId && S.dialogs[S.meta.lastId] ? Object.assign({id:S.meta.lastId}, S.dialogs[S.meta.lastId]) : null;
+  const round = curRound();
+  const lastD = S.meta.lastId && S.dialogs[S.meta.lastId];
+  const last = lastD && inRound(lastD, round) ? Object.assign({id:S.meta.lastId}, lastD) : null;
   let h = mainBar('home');
   h += '<main class="wrap">' + noticeHTML();
   if (!Object.keys(S.dialogs).length) return h + emptyLibraryHTML() + '</main>';
+  if (maxRound() > 1) h += roundBarHTML();
   h += todayCardHTML() || `<section class="empty"><h2>今天还没有安排</h2>
     <p>到题库里点题目上的按钮把它加入今天，或者在日历里安排。</p>
     <div class="row"><button class="btn primary" data-act="library">去题库挑题</button><button class="btn" data-act="calendar">打开日历</button></div></section>`;
   if (last){
-    const n = last.segs.length, p = Math.min((last.pos||0)+1, n);
+    const n = last.segs.length, p = Math.min((prog(last).pos||0)+1, n);
     h += `<section class="resume"><div class="lbl">上次学到</div>
       <div class="t">${esc(last.title)}</div>
       <div class="sub">第 ${p} / ${n} 段${appearedOf(last) ? ` · 出现 ${shortDate(appearedOf(last))}` : ''}</div>
@@ -1569,36 +1707,116 @@ function emptyLibraryHTML(){
     <p>从 CCL小猫复制整篇对话（标题、Briefing、每段原文和括号里的译文），粘贴进来就能开始练。</p>
     <button class="btn primary" data-act="import">导入对话</button></section>`;
 }
+function roundBarHTML(){
+  const max = maxRound(), n = curRound();
+  let h = '<div class="roundbar" role="group" aria-label="学习轮次">';
+  for (let i = 1; i <= max; i++) h += `<button class="seg${i === n ? ' on' : ''}" data-act="round" data-n="${i}" aria-pressed="${i === n}">第 ${i} 轮</button>`;
+  return h + `<button class="seg add" data-act="round-new">＋ 开第 ${max + 1} 轮</button></div>`;
+}
+function tagEditHTML(d){
+  const mine = tagsOf(d);
+  return `<div class="tagedit">
+    ${allTags().length ? `<div class="chiprow">${allTags().map(t => `<button class="seg${mine.indexOf(t) >= 0 ? ' on' : ''}" data-act="tag-toggle" data-id="${esc(d.id)}" data-t="${esc(t)}" aria-pressed="${mine.indexOf(t) >= 0}">${esc(t)}</button>`).join('')}</div>` : ''}
+    <div class="row"><input type="text" id="tag-new" data-id="${esc(d.id)}" value="${esc(S.tagDraft)}" placeholder="新标签，回车添加" aria-label="新标签">
+      <button class="btn small" data-act="tag-add" data-id="${esc(d.id)}">添加</button></div></div>`;
+}
+function addTag(id){
+  const d = S.dialogs[id], add = parseTags(S.tagDraft);
+  if (!d || !add.length) return;
+  setTags(id, [...new Set(tagsOf(d).concat(add))]);
+  S.tagDraft = ''; render();
+  const el = document.getElementById('tag-new'); if (el) el.focus();
+}
 /* the library page: every dialog, plus importing, syncing and sorting */
 function viewLibrary(){
-  const list = sortedDialogs();
-  const totalDone = list.reduce((a,d) => a + ((d.completions||[]).length), 0);
+  const all = sortedDialogs(), round = curRound();
+  const members = all.filter(d => inRound(d, round));
+  const known = allTypes().map(x => 'type:' + x).concat(allTags().map(x => 'tag:' + x));
+  S.libKeys = S.libKeys.filter(k => known.indexOf(k) >= 0);              /* a tag that no longer exists stops filtering */
+  const scope = S.libAll ? all : members;
+  const list = S.libKeys.length ? scope.filter(d => S.libKeys.some(k => hasKey(d, k))) : scope;
+  const totalDone = members.reduce((a,d) => a + ((prog(d).completions||[]).length), 0);
   let h = mainBar('library');
   h += '<main class="wrap">' + noticeHTML();
-  if (!list.length) return h + emptyLibraryHTML() + '</main>';
-  h += `<div class="row" style="justify-content:space-between;margin-top:18px">
-      <span class="summary" style="margin:0">共 ${list.length} 篇，累计学完 ${totalDone} 遍</span>
+  if (!all.length) return h + emptyLibraryHTML() + '</main>';
+  h += roundBarHTML();
+  if (round > 1) h += `<div class="subbar">
+      <button class="seg${S.libAll ? '' : ' on'}" data-act="lib-scope" data-all="">本轮 ${members.length} 篇</button>
+      <button class="seg${S.libAll ? ' on' : ''}" data-act="lib-scope" data-all="1">全部 ${all.length} 篇</button>
+      <button class="btn small ghost" data-act="round-edit">调整本轮题目</button></div>`;
+  h += `<div class="row" style="justify-content:space-between;margin-top:14px">
+      <span class="summary" style="margin:0">${maxRound() > 1 ? `第 ${round} 轮 · ` : ''}共 ${members.length} 篇，累计学完 ${totalDone} 遍</span>
       <span class="row" style="gap:8px">${ghOn() ? `<button class="btn" data-act="gh-pull">↓ 同步到网页</button><button class="btn" data-act="gh-push">↑ 同步到 GitHub${ghIsDirty() ? ' ●' : ''}</button>` : ''}<button class="btn" data-act="import">导入对话</button></span></div>`;
   const by = SORTS[prefs.sortBy] ? prefs.sortBy : 'recent';
   h += `<div class="sortbar"><label for="sortby">排序</label>
     <select id="sortby" data-sort="by">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${k === by ? ' selected' : ''}>${v}</option>`).join('')}</select>
     <button class="btn small ghost" data-act="sort-dir" aria-label="切换排序方向">${prefs.sortDir === 'asc' ? '↑ ' + SORT_DIR_LABEL[by][0] : '↓ ' + SORT_DIR_LABEL[by][1]}</button></div>`;
+  h += groupChips('lib-filter', k => S.libKeys.indexOf(k) >= 0);
+  if (!list.length) h += '<p class="notice">没有符合条件的题目。</p>';
   h += '<ul class="list" style="margin-top:12px">';
   for (const d of list){
     const c = ratingCounts(d);
-    const done = (d.completions||[]).length;
+    const done = (prog(d).completions||[]).length;
+    const member = inRound(d, round);
     h += `<li class="item">
       <button class="open" data-act="open" data-id="${esc(d.id)}">
-        <span class="name">${esc(d.title)}${d.domain ? `<span class="tag">${esc(d.domain)}</span>` : ''}</span>
-        <span class="facts"><span>学完 ${done} 遍</span><span>${d.segs.length} 段</span><span>熟练 ${c[4]}，不熟 ${c[1]+c[2]}</span>${d.updated ? `<span>${fmtDate(d.updated)}学过</span>` : ''}</span>
-        ${barHTML(d)}
+        <span class="name">${esc(d.title)}${d.domain ? `<span class="tag">${esc(d.domain)}</span>` : ''}${userTagsHTML(d)}</span>
+        <span class="facts">${member ? `<span>学完 ${done} 遍</span><span>${d.segs.length} 段</span><span>熟练 ${c[4]}，不熟 ${c[1]+c[2]}</span>` : `<span>不在第 ${round} 轮</span><span>${d.segs.length} 段</span>`}${d.updated ? `<span>${fmtDate(d.updated)}学过</span>` : ''}</span>
+        ${member ? barHTML(d) : ''}
+        ${pastHTML(d, round)}
       </button>
       <div class="tools"><label class="dateline">出现时间<input type="date" value="${esc(appearedOf(d))}" data-appeared="${esc(d.id)}" aria-label="出现时间"></label>${S.confirmDel === d.id
         ? `<span class="counter" style="white-space:normal;text-align:right;font-size:.85rem">${d.fromFile ? '删除后进度会清空。它还在 dialogs.json 里，下次打开页面会再出现。' : '删除后进度也会清空'}</span><button class="btn small ghost" data-act="cancel-del">取消</button><button class="btn small danger" data-act="del" data-id="${esc(d.id)}">确认删除</button>`
-        : `${planBtn(d)}<button class="btn small ghost" data-act="edit" data-id="${esc(d.id)}">编辑</button><button class="btn small ghost" data-act="ask-del" data-id="${esc(d.id)}">删除</button>`}</div>
+        : `${member ? '' : `<button class="btn small" data-act="round-join" data-id="${esc(d.id)}">＋ 加入第 ${round} 轮</button>`}${planBtn(d)}<button class="btn small ghost" data-act="tag-open" data-id="${esc(d.id)}" aria-expanded="${S.tagEdit === d.id}">标签</button><button class="btn small ghost" data-act="edit" data-id="${esc(d.id)}">编辑</button><button class="btn small ghost" data-act="ask-del" data-id="${esc(d.id)}">删除</button>`}</div>
+      ${S.tagEdit === d.id ? tagEditHTML(d) : ''}
     </li>`;
   }
   return h + '</ul><div style="height:40px"></div></main>';
+}
+
+/* ---------- picking the dialogs of a round ---------- */
+function openRound(n){
+  const isNew = n > maxRound();
+  const sel = new Set(isNew ? [] : Object.keys(S.dialogs).filter(id => inRound(S.dialogs[id], n)));
+  S.pick = {n, isNew, sel}; S.view = 'round'; S.confirmDel = null; S.syncNote = '';
+  render(); window.scrollTo(0,0);
+}
+function saveRound(){
+  const k = S.pick; if (!k) return;
+  const ids = [...k.sel].filter(id => S.dialogs[id]);
+  if (!ids.length) return;
+  Object.entries(S.dialogs).forEach(([id, d]) => {
+    const on = k.sel.has(id);
+    if (on === inRound(d, k.n)) return;
+    editProg(d, k.n).on = on;                 /* taken out: the round's progress is kept, in case it is added back */
+    bumpSync(d); persist(id);
+  });
+  setRound(k.n);
+  S.pick = null; S.libAll = false; S.libKeys = [];
+  S.syncNote = k.isNew ? `第 ${k.n} 轮开始了，选了 ${ids.length} 篇。之前几轮的熟悉度都还在。` : `第 ${k.n} 轮现在有 ${ids.length} 篇。`;
+  goHome('library');
+}
+function viewRound(){
+  const k = S.pick;
+  if (!k){ S.view = 'library'; return viewLibrary(); }
+  const n = k.n;
+  const score = d => { const r = prog(d, n - 1).ratings || {}; return d.segs.reduce((a, s, i) => a + (r[i] || 0), 0) / (4 * (d.segs.length || 1)); };
+  const list = Object.entries(S.dialogs).map(([id, d]) => Object.assign({id}, d))
+    .sort((a, b) => (inRound(b, n - 1) - inRound(a, n - 1)) || (score(a) - score(b)) || String(a.title).localeCompare(String(b.title), 'zh'));
+  const count = list.filter(d => k.sel.has(d.id)).length;
+  const groupOn = key => { const m = list.filter(d => hasKey(d, key)); return m.length > 0 && m.every(d => k.sel.has(d.id)); };
+  let h = topBar(`<button class="iconbtn" data-act="library" aria-label="返回题库">← 题库</button>`, k.isNew ? `开第 ${n} 轮` : `第 ${n} 轮的题目`);
+  h += `<main class="wrap"><p class="summary">勾选第 ${n} 轮要学的题，点类型或标签可以整组勾选。${k.isNew ? '新的一轮从零开始，之前几轮的进度会保留作参考。' : ''}上一轮越不熟的排在越前面。</p>
+    ${groupChips('round-group', groupOn)}
+    <div class="subbar"><button class="btn small" data-act="round-all">全选</button><button class="btn small ghost" data-act="round-none">清空</button></div>
+    <ul class="roundpick">${list.map(d => {
+      const on = k.sel.has(d.id);
+      return `<li><label class="pick${on ? ' on' : ''}"><input type="checkbox" data-rpick="${esc(d.id)}"${on ? ' checked' : ''}>
+        <span class="pn"><span><b>${esc(d.title)}</b>${d.domain ? `<span class="tag">${esc(d.domain)}</span>` : ''}${userTagsHTML(d)}</span>${pastHTML(d, n)}</span></label></li>`;
+    }).join('')}</ul>
+    <div class="spacer"></div></main>`;
+  h += `<nav class="foot"><div class="wrap"><button class="btn primary" data-act="round-save"${count ? '' : ' disabled'}>${k.isNew ? `开始第 ${n} 轮` : '保存'}（${count} 篇）</button></div></nav>`;
+  return h;
 }
 
 function viewImport(){
@@ -1648,14 +1866,15 @@ function viewStudy(){
   h += '<main class="wrap">' + (S.syncErr ? `<p class="notice syncerr">${esc(S.syncErr)}</p>` : '')
     + (S.readMsg && !reader.on ? `<p class="notice">${esc(S.readMsg)}</p>` : '');
   h += '<div class="strip" role="navigation" aria-label="段落">' + d.segs.map((s,i) => {
-    const l = (d.ratings && d.ratings[i]) || 0;
+    const l = (prog(d).ratings || {})[i] || 0;
     const dim = S.filter === 'weak' && list.indexOf(i) < 0;
     return `<button class="dot l${l}${i === S.idx && !S.finish ? ' cur' : ''}${dim ? ' dim' : ''}" data-act="jump" data-i="${i}" aria-label="第 ${i+1} 段">${i+1}</button>`;
   }).join('') + '</div>';
   if (reader.on) return h + readerHTML(d, list) + '<div class="spacer"></div></main>' + readerFoot();
   h += `<div class="modes" role="group" aria-label="练习范围">
     <button class="seg${S.filter==='all'?' on':''}" data-act="filter" data-f="all">全部 ${n} 段</button>
-    <button class="seg${S.filter==='weak'?' on':''}" data-act="filter" data-f="weak">只练不熟 ${weakN} 段</button></div>`;
+    <button class="seg${S.filter==='weak'?' on':''}" data-act="filter" data-f="weak">只练不熟 ${weakN} 段</button>
+    ${maxRound() > 1 ? `<span class="counter" style="margin-left:auto;align-self:center">第 ${curRound()} 轮</span>` : ''}</div>`;
   h += readBtnHTML(list);
 
   if (S.finish) return h + finishHTML(d) + '</main>';
@@ -1686,9 +1905,9 @@ function viewStudy(){
       : `<button class="btn ghost" data-act="hide-ans">遮住答案再试一次 <span class="kb">J</span></button>`}
       ${synth && s.ref && S.hint > 0 ? `<button class="btn small ghost" data-act="toggle-tap" aria-pressed="${prefs.tapWord !== false}" style="flex:none;min-width:0">点词发音：${prefs.tapWord !== false ? '开' : '关'}</button>` : ''}</div>
   </article>`;
-  const cur = (d.ratings && d.ratings[S.idx]) || 0;
+  const cur = (prog(d).ratings || {})[S.idx] || 0;
   h += `<section class="rate"><div class="q">这一段你现在的熟悉度？${prefs.autoNext ? '选完自动进入下一段。' : ''}</div>
-    <div class="rgrid">${LEVELS.map(x => `<button class="rbtn${cur===x.l?' on':''}" data-act="rate" data-l="${x.l}" aria-pressed="${cur===x.l}"><i style="background:var(--r${x.l})"></i>${x.name}<span class="kb">${x.l}</span></button>`).join('')}</div></section>
+    <div class="rgrid">${LEVELS.map(x => `<button class="rbtn${cur===x.l?' on':''}" data-act="rate" data-l="${x.l}" aria-pressed="${cur===x.l}"><i style="background:var(--r${x.l})"></i>${x.name}<span class="kb">${x.l}</span></button>`).join('')}</div>${segHistoryHTML(d, S.idx, curRound())}</section>
     <p class="keys">键盘：空格 播放，H 提示，J（也可按 A）显示/隐藏答案，C 清空我的译文，1–4 选熟悉度，N 或 → 下一段，P 或 ← 上一段。在输入框里打字时，先按 Alt 再按同样的键（如 Alt+J、Alt+N、Alt+P、Alt+1），或按 Esc 退出输入框。${synth ? '点答案里的单词可以听发音。' : ''}</p>
     <div class="spacer"></div></main>`;
   const k = list.indexOf(S.idx);
@@ -1734,10 +1953,11 @@ function answerHTML(s){
 }
 function finishHTML(d){
   const c = ratingCounts(d);
-  const done = (d.completions||[]).length;
+  const done = (prog(d).completions||[]).length;
   const weakN = c[0] + c[1] + c[2];
   let h = `<section class="done"><h2>${S.filter === 'weak' ? '不熟的段落过完了' : '这一篇过完了'}</h2>
     <div class="legend">${[4,3,2,1].map(l => `<span><i style="background:var(--r${l})"></i>${LEVELS[l-1].name} ${c[l]}</span>`).join('')}${c[0] ? `<span><i style="background:var(--r0)"></i>未评 ${c[0]}</span>` : ''}</div>`;
+  if (curRound() > 1) h += `<div style="display:grid;gap:6px;margin-bottom:14px">${pastHTML(d, curRound())}</div>`;
   if (S.stamped){
     h += `<div class="stamp">已记录：这是第 ${done} 遍</div>
       <div class="row"><button class="btn primary" data-act="back">回${backLabel()}</button>
@@ -1750,7 +1970,7 @@ function finishHTML(d){
       ${weakN ? `<button class="btn" data-act="restart-weak">只练不熟的 ${weakN} 段</button>` : ''}</div>`;
   }
   if (done){
-    h += `<div class="history">学完记录：${(d.completions||[]).slice(-8).map(fmtDate).join('，')}${done > 8 ? ' 等' : ''}</div>`;
+    h += `<div class="history">学完记录：${(prog(d).completions||[]).slice(-8).map(fmtDate).join('，')}${done > 8 ? ' 等' : ''}</div>`;
   }
   return h + '</section>';
 }
@@ -1813,7 +2033,9 @@ function shortDate(s){
 function poolHTML(){
   const c = S.cal, q = (c.q || '').trim().toLowerCase();
   const sel = c.sel;
-  const list = sortedDialogs().filter(d => !q || [d.title, d.domain || ''].concat([appearedOf(d), ...planOf(d)].flatMap(x => [x, shortDate(x)])).join(' ').toLowerCase().indexOf(q) >= 0);
+  const round = curRound();
+  const list = sortedDialogs().filter(d => inRound(d, round) || planOf(d).indexOf(sel) >= 0)
+    .filter(d => !q || [d.title, d.domain || ''].concat(tagsOf(d), [appearedOf(d), ...planOf(d)].flatMap(x => [x, shortDate(x)])).join(' ').toLowerCase().indexOf(q) >= 0);
   if (!list.length) return `<span class="hint">${q ? '没有匹配的题目。' : '题库是空的。'}</span>`;
   return list.map(d => {
     const pl = planOf(d), on = pl.indexOf(sel) >= 0, ap = appearedOf(d);
@@ -1860,16 +2082,16 @@ function dayPanelHTML(){
     h += `<p class="hint">这一天还没有安排。把下拉框里的题目拖到${calMode() === 'day' ? '这里' : '日历格子里'}，或者在上面的题库下拉框里勾选。</p>`;
   } else {
     h += '<ul class="plist">' + items.map(d => {
-      const done = doneOn(d, date), n = d.segs.length, c = ratingCounts(d);
+      const done = doneOn(d, date), n = d.segs.length, c = ratingCounts(d), p = prog(d);
       const skipTag = skippedOn(d, date) ? '<span class="skip-t">不学了</span>' : '';
       const status = done ? '<span class="ok">✓ 这天学完了</span>' + skipTag
         : skipTag || (date < today ? '<span class="late-t">没学完</span>' : '');
-      const prog = d.pos > 0 ? `学到第 ${Math.min(d.pos + 1, n)} / ${n} 段` : `${n} 段`;
+      const where = p.pos > 0 ? `学到第 ${Math.min(p.pos + 1, n)} / ${n} 段` : `${n} 段`;
       return `<li class="prow"><div class="pt"><b>${esc(d.title)}</b>${d.domain ? `<span class="tag">${esc(d.domain)}</span>` : ''}
-        <div class="facts"><span>${prog}</span><span>学完 ${(d.completions || []).length} 遍</span><span>出现 ${shortDate(appearedOf(d))}</span>${status}</div>${barHTML(d)}</div>
+        <div class="facts"><span>${where}</span><span>学完 ${(p.completions || []).length} 遍</span><span>出现 ${shortDate(appearedOf(d))}</span>${status}</div>${barHTML(d)}</div>
         <div class="row">
-          <button class="btn small primary" data-act="plan-open" data-id="${esc(d.id)}">${done ? '再学一遍' : d.pos > 0 ? '继续学习' : '开始学习'}</button>
-          ${d.pos > 0 ? `<button class="btn small" data-act="plan-open" data-id="${esc(d.id)}" data-mode="start">从头开始</button>` : ''}
+          <button class="btn small primary" data-act="plan-open" data-id="${esc(d.id)}">${done ? '再学一遍' : p.pos > 0 ? '继续学习' : '开始学习'}</button>
+          ${p.pos > 0 ? `<button class="btn small" data-act="plan-open" data-id="${esc(d.id)}" data-mode="start">从头开始</button>` : ''}
           ${c[1] + c[2] ? `<button class="btn small" data-act="plan-open" data-id="${esc(d.id)}" data-mode="weak">只练不熟 ${c[1] + c[2]} 段</button>` : ''}
           <button class="btn small ghost" data-act="plan-del" data-id="${esc(d.id)}" data-date="${date}">移出这天</button></div></li>`;
     }).join('') + '</ul>';
@@ -1901,7 +2123,7 @@ function viewCalendar(){
   const c = S.cal, mode = calMode();
   const byDay = {};
   Object.entries(S.dialogs).forEach(([id, d]) => planOf(d).forEach(x => { (byDay[x] = byDay[x] || []).push(Object.assign({id}, d)); }));
-  const unplanned = Object.values(S.dialogs).filter(d => !planOf(d).length).length;
+  const unplanned = Object.values(S.dialogs).filter(d => inRound(d, curRound()) && !planOf(d).length).length;
   const unit = mode === 'month' ? ['上个月', '下个月'] : mode === 'week' ? ['上一周', '下一周'] : ['前一天', '后一天'];
   let h = mainBar('calendar');
   h += '<main class="wrap">' + noticeHTML();
@@ -1939,14 +2161,14 @@ function planBtn(d){
    - finished today ("已完成"),
    - put aside for today ("今天不学了"): not in the to-do list, but it can come back any time. */
 function todayRowHTML(d, kind, today, sortable){
-  const n = d.segs.length, id = esc(d.id), isDone = doneOn(d, today);
-  const prog = d.pos > 0 ? `学到第 ${Math.min(d.pos + 1, n)} / ${n} 段` : `${n} 段`;
-  const facts = `<span>${prog}</span><span>学完 ${(d.completions || []).length} 遍</span>${appearedOf(d) ? `<span>出现 ${shortDate(appearedOf(d))}</span>` : ''}${isDone ? '<span class="ok">✓ 今天学完了</span>' : ''}`;
+  const n = d.segs.length, id = esc(d.id), isDone = doneOn(d, today), p = prog(d);
+  const where = p.pos > 0 ? `学到第 ${Math.min(p.pos + 1, n)} / ${n} 段` : `${n} 段`;
+  const facts = `<span>${where}</span><span>学完 ${(p.completions || []).length} 遍</span>${appearedOf(d) ? `<span>出现 ${shortDate(appearedOf(d))}</span>` : ''}${isDone ? '<span class="ok">✓ 今天学完了</span>' : ''}`;
   const open = (label, primary, extra) => `<button class="btn small${primary ? ' on' : ''}" data-act="plan-open" data-id="${id}" data-back="home"${extra || ''}>${label}</button>`;
   const skip = `<button class="btn small ghost" data-act="plan-skip" data-id="${id}" title="今天先不学，之后随时可以放回来">今天不学了</button>`;
-  const btns = kind === 'todo' ? open(d.pos > 0 ? '继续' : '开始', true) + skip
+  const btns = kind === 'todo' ? open(p.pos > 0 ? '继续' : '开始', true) + skip
     : kind === 'done' ? open('再学一遍', false) + skip
-    : open(isDone ? '再学一遍' : d.pos > 0 ? '继续学' : '开始学', true, ' data-unskip="1"')
+    : open(isDone ? '再学一遍' : p.pos > 0 ? '继续学' : '开始学', true, ' data-unskip="1"')
       + `<button class="btn small ghost" data-act="plan-unskip" data-id="${id}">放回今天</button>`;
   const grip = sortable ? `<button class="grip" data-grip="${id}" title="拖动调整学习顺序" aria-label="调整「${esc(d.title)}」的顺序：拖动，或按上下方向键">⠿</button>` : '';
   return `<li class="prow${sortable ? ' sortable' : ''}"${sortable ? ` data-sort="${id}"` : ''}>${grip}<div class="pt"><b>${esc(d.title)}</b><div class="facts">${facts}</div>${barHTML(d)}</div><div class="acts">${btns}</div></li>`;
@@ -1974,6 +2196,7 @@ function render(){
   let html;
   if (S.mode === 'loading' || S.mode === 'db-loading') html = viewLoading();
   else if (S.view === 'library') html = viewLibrary();
+  else if (S.view === 'round') html = viewRound();
   else if (S.view === 'import') html = viewImport();
   else if (S.view === 'study') html = viewStudy();
   else if (S.view === 'edit') html = viewEdit();
@@ -1984,6 +2207,7 @@ function render(){
   const keep = ae && ae.id === 'note' && S.view === 'study';    /* keep typing after a shortcut redraws the page */
   const keepCell = ae && ae.classList && ae.classList.contains('cell') && ae.dataset.date;
   const keepQ = ae && ae.id === 'cal-q' && S.view === 'calendar' ? [ae.selectionStart, ae.selectionEnd] : null;
+  const keepTag = ae && ae.id === 'tag-new';
   const pool = document.getElementById('pool-list'), poolTop = pool ? pool.scrollTop : 0;   /* ticking a box must not jump the list */
   app.innerHTML = html;
   const ask = document.getElementById('drag-ask');
@@ -1998,11 +2222,12 @@ function render(){
   }
   if (poolTop){ const el = document.getElementById('pool-list'); if (el) el.scrollTop = poolTop; }
   if (keep) focusNote();
+  if (keepTag){ const el = document.getElementById('tag-new'); if (el) el.focus(); }
   if (keepQ){ const q = document.getElementById('cal-q'); if (q){ q.focus(); try { q.setSelectionRange(keepQ[0], keepQ[1]); } catch(e){} } }
   if (keepCell){ const el = app.querySelector(`.cell[data-date="${keepCell}"]`); if (el) el.focus(); }
 }
 function goHome(view){
-  S.view = view || 'home'; S.confirmDel = null; S.saved = null; S.edit = null; S.back = '';
+  S.view = view || 'home'; S.confirmDel = null; S.saved = null; S.edit = null; S.back = ''; S.pick = null; S.tagEdit = null; S.tagDraft = '';
   if (synth) synth.cancel(); render(); window.scrollTo(0,0); if (ghTimer) syncProgress(false);
 }
 function focusNote(){
@@ -2023,6 +2248,33 @@ app.addEventListener('click', e => {
   const d = curDialog();
   switch (act){
     case 'home': goHome(); break;
+    case 'round': setRound(Number(b.dataset.n)); S.libAll = false; S.syncNote = ''; render(); break;
+    case 'round-new': openRound(maxRound() + 1); break;
+    case 'round-edit': openRound(curRound()); break;
+    case 'round-save': saveRound(); break;
+    case 'round-all': if (S.pick){ S.pick.sel = new Set(Object.keys(S.dialogs)); render(); } break;
+    case 'round-none': if (S.pick){ S.pick.sel.clear(); render(); } break;
+    case 'round-group': if (S.pick){
+      const ids = Object.keys(S.dialogs).filter(id => hasKey(S.dialogs[id], b.dataset.k));
+      const off = ids.every(id => S.pick.sel.has(id));
+      ids.forEach(id => off ? S.pick.sel.delete(id) : S.pick.sel.add(id));
+      render();
+    } break;
+    case 'round-join': { const dd = S.dialogs[b.dataset.id]; if (dd){ editProg(dd, curRound()); bumpSync(dd); persist(b.dataset.id); render(); } break; }
+    case 'lib-scope': S.libAll = !!b.dataset.all; render(); break;
+    case 'lib-filter': {
+      const k = b.dataset.k;
+      S.libKeys = S.libKeys.indexOf(k) >= 0 ? S.libKeys.filter(x => x !== k) : S.libKeys.concat(k);
+      render(); break;
+    }
+    case 'tag-open': S.tagEdit = S.tagEdit === b.dataset.id ? null : b.dataset.id; S.tagDraft = ''; render(); break;
+    case 'tag-toggle': {
+      const dd = S.dialogs[b.dataset.id]; if (!dd) break;
+      const t = b.dataset.t, mine = tagsOf(dd);
+      setTags(b.dataset.id, mine.indexOf(t) >= 0 ? mine.filter(x => x !== t) : mine.concat(t));
+      render(); break;
+    }
+    case 'tag-add': addTag(b.dataset.id); break;
     case 'library': goHome('library'); break;
     case 'back': if (S.back === 'calendar'){ S.back = ''; if (synth) synth.cancel(); openCalendar(); if (ghTimer) syncProgress(false); } else goHome(S.back); break;
     case 'calendar': S.back = ''; openCalendar(); break;
@@ -2227,6 +2479,9 @@ app.addEventListener('keydown', e => {
 app.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.view === 'calendar' && S.cal && S.cal.open && !S.cal.ask){ S.cal.open = false; render(); const b = app.querySelector('.pickbtn'); if (b) b.focus(); }
 });
+app.addEventListener('keydown', e => {
+  if (e.target.id === 'tag-new' && e.key === 'Enter' && !e.isComposing){ e.preventDefault(); addTag(e.target.dataset.id); }   /* not while an input method is composing */
+});
 /* the day cells are focusable: Enter / Space picks the day */
 app.addEventListener('keydown', e => {
   const c = e.target.closest && e.target.closest('.cell');
@@ -2238,6 +2493,7 @@ app.addEventListener('input', e => {
   if (t.id === 'imp-text') S.importText = t.value;
   if (t.id === 'imp-date') S.impDate = t.value;
   if (S.view === 'edit' && S.edit) editInput(t);
+  if (t.id === 'tag-new') S.tagDraft = t.value;
   if (t.id === 'gh-repo') S.ghRepo = t.value;
   if (t.id === 'gh-token') S.ghToken = t.value;
   if (t.id === 'note') S.draft = t.value;           /* memory only: never saved, never synced */
@@ -2250,6 +2506,13 @@ app.addEventListener('change', e => {
     if (t.checked) planAdd(id, S.cal.sel); else planRemove(id, S.cal.sel);
     render();
     const again = app.querySelector(`[data-pick="${CSS.escape(id)}"]`); if (again) again.focus({preventScroll:true});
+    return;
+  }
+  if (t.dataset && t.dataset.rpick && S.pick){
+    const id = t.dataset.rpick;
+    if (t.checked) S.pick.sel.add(id); else S.pick.sel.delete(id);
+    render();
+    const again = app.querySelector(`[data-rpick="${CSS.escape(id)}"]`); if (again) again.focus({preventScroll:true});
     return;
   }
   if (t.id === 'backup-file'){ importBackup(t.files && t.files[0]); t.value = ''; return; }
