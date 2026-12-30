@@ -324,6 +324,8 @@ input[type=range]{width:100%}
 .past-seg{margin:10px 0 0;color:var(--muted)}
 .tagedit{display:grid;gap:8px;border-top:1px dashed var(--rule);padding-top:8px}
 .tagedit .chiprow{margin-top:0}
+.chiprow select.addfilter{width:auto;padding:4px 10px;min-height:34px;border-radius:9px;border-style:dashed;font-size:.9rem}
+.rmfilter{color:var(--muted);min-height:34px;padding:4px 10px;font-size:1.1rem;line-height:1}
 .field .tagedit{border-top:0;padding-top:0}
 .tagedit .row input[type=text]{flex:1;width:auto;min-width:120px;padding:6px 10px;min-height:36px;border-radius:9px}
 .roundpick{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
@@ -683,11 +685,14 @@ function setTags(id, tags){
 }
 /* filter keys are "type:Medical" or "tag:难" */
 function hasKey(d, k){ return k.indexOf('type:') === 0 ? d.domain === k.slice(5) : tagsOf(d).indexOf(k.slice(4)) >= 0; }
-function groupChips(act, isOn){
-  const row = (label, prefix, names) => names.length ? `<div class="chiprow"><span class="cl">${label}</span>${names.map(name => {
+function chipRow(label, prefix, names, act, isOn, tail){
+  return `<div class="chiprow"><span class="cl">${label}</span>${names.map(name => {
     const k = prefix + name, on = isOn(k);
     return `<button class="seg${on ? ' on' : ''}" data-act="${act}" data-k="${esc(k)}" aria-pressed="${on}">${esc(name)}</button>`;
-  }).join('')}</div>` : '';
+  }).join('')}${tail || ''}</div>`;
+}
+function groupChips(act, isOn){
+  const row = (label, prefix, names) => names.length ? chipRow(label, prefix, names, act, isOn) : '';
   return row('类型', 'type:', allTypes()) + row('标签', 'tag:', allTags());
 }
 function userTagsHTML(d){ return tagsOf(d).map(t => `<span class="tag utag">${esc(t)}</span>`).join(''); }
@@ -806,7 +811,7 @@ function planMove(id, from, to){
 }
 function openCalendar(){
   const now = new Date();
-  if (!S.cal) S.cal = {y:now.getFullYear(), m:now.getMonth(), sel:todayStr(), q:'', open:false};
+  if (!S.cal) S.cal = {y:now.getFullYear(), m:now.getMonth(), sel:todayStr(), q:'', open:false, filters:[], keys:[], onlyNew:false, keep:new Set(), keepDay:''};
   S.cal.ask = null; S.view = 'calendar'; S.confirmDel = null; render(); window.scrollTo(0,0);
 }
 
@@ -2076,14 +2081,34 @@ function poolHTML(){
   const c = S.cal, q = (c.q || '').trim().toLowerCase();
   const sel = c.sel;
   const round = curRound(), start = roundStart(round);
+  /* each added filter narrows the list further; inside the type or tag filter, any of the chosen ones will do.
+     What was just ticked under "not yet planned" stays listed for that day, so a tick does not make the row vanish. */
+  const anyOf = (d, prefix) => { const ks = c.keys.filter(k => k.indexOf(prefix) === 0); return !ks.length || ks.some(k => hasKey(d, k)); };
+  const fresh = d => !c.onlyNew || (c.keepDay === sel && c.keep.has(d.id)) || (inRound(d, round) && !plannedInRound(d, start));
   const list = sortedDialogs(prefs.poolSortBy, prefs.poolSortDir).filter(d => inRound(d, round) || planOf(d).indexOf(sel) >= 0)
+    .filter(d => anyOf(d, 'type:') && anyOf(d, 'tag:') && fresh(d))
     .filter(d => !q || [d.title, d.domain || ''].concat(tagsOf(d), [appearedOf(d), ...planOf(d)].flatMap(x => [x, shortDate(x)])).join(' ').toLowerCase().indexOf(q) >= 0);
-  if (!list.length) return `<span class="hint">${q ? '没有匹配的题目。' : '题库是空的。'}</span>`;
+  if (!list.length) return `<span class="hint">${q || c.keys.length || c.onlyNew ? '没有匹配的题目。' : '题库是空的。'}</span>`;
   return list.map(d => {
     const on = planOf(d).indexOf(sel) >= 0, ap = appearedOf(d);
     return `<label class="pick${on ? ' on' : ''}" draggable="true" data-drag="${esc(d.id)}"><input type="checkbox" data-pick="${esc(d.id)}"${on ? ' checked' : ''}>
       <span class="pn"><b>${esc(d.title)}</b><span class="pd">${ap ? '出现 ' + shortDate(ap) : ''}${inRound(d, round) && !plannedInRound(d, start) ? `<span class="tag unplanned">${round > 1 ? '本轮还没安排' : '还没安排过'}</span>` : ''}</span></span></label>`;
   }).join('');
+}
+/* filters are only on screen once added from the drop-down; removing one also forgets what was chosen in it */
+const POOL_FILTERS = {type:'类型', tag:'标签', new:'安排情况'};
+function poolFiltersHTML(){
+  const c = S.cal, known = allTypes().map(x => 'type:' + x).concat(allTags().map(x => 'tag:' + x));
+  c.keys = c.keys.filter(k => known.indexOf(k) >= 0);                /* a tag that no longer exists stops filtering */
+  const isOn = k => c.keys.indexOf(k) >= 0;
+  const rows = c.filters.map(f => {
+    const rm = `<button class="iconbtn rmfilter" data-act="pool-filter-remove" data-f="${f}" aria-label="去掉${POOL_FILTERS[f]}筛选" title="去掉这个筛选">×</button>`;
+    if (f === 'new') return `<div class="chiprow"><span class="cl">安排</span><span class="seg on">${curRound() > 1 ? '本轮还没安排' : '还没安排过'}</span>${rm}</div>`;
+    const names = f === 'type' ? allTypes() : allTags();
+    return chipRow(POOL_FILTERS[f], f + ':', names, 'pool-filter', isOn, (names.length ? '' : '<span class="cl">还没有可选的</span>') + rm);
+  }).join('');
+  const rest = Object.keys(POOL_FILTERS).filter(f => c.filters.indexOf(f) < 0);
+  return rows + (rest.length ? `<div class="chiprow"><select id="pool-add-filter" class="addfilter" aria-label="添加筛选"><option value="">＋ 添加筛选</option>${rest.map(f => `<option value="${f}">${POOL_FILTERS[f]}</option>`).join('')}</select></div>` : '');
 }
 function poolBoxHTML(){
   const c = S.cal, n = plannedOn(c.sel).length;
@@ -2093,6 +2118,7 @@ function poolBoxHTML(){
     h += `<div class="pickdrop" id="pool-drop">
       <input type="search" id="cal-q" placeholder="搜索题目或日期" value="${esc(c.q || '')}" aria-label="搜索题目或日期">
       ${sortBarHTML('pool-sortby', 'pool', prefs.poolSortBy, prefs.poolSortDir, 'pool-sort-dir')}
+      ${poolFiltersHTML()}
       <div class="pool" id="pool-list">${poolHTML()}</div></div>`;
   }
   return h + '</section>';
@@ -2410,6 +2436,16 @@ app.addEventListener('click', e => {
     case 'edit-save': saveEdit(); break;
     case 'edit-add': if (S.edit){ S.edit.segs.push({orig:-1, text:'', ref:''}); render(); const ts = app.querySelectorAll('textarea[data-f="text"]'); if (ts.length) ts[ts.length - 1].focus(); } break;
     case 'edit-del': if (S.edit){ if (S.edit.segs.length <= 1){ S.edit.err = '至少要保留一段。'; } else { S.edit.segs.splice(Number(b.dataset.i), 1); S.edit.err = ''; } render(); } break;
+    case 'pool-filter': case 'pool-filter-remove': {
+      const c = S.cal, k = b.dataset.k, f = b.dataset.f;
+      if (act === 'pool-filter') c.keys = c.keys.indexOf(k) >= 0 ? c.keys.filter(x => x !== k) : c.keys.concat(k);
+      else {
+        c.filters = c.filters.filter(x => x !== f);
+        if (f === 'new') c.onlyNew = false;
+        else c.keys = c.keys.filter(x => x.indexOf(f + ':') !== 0);
+      }
+      render(); { const el = document.getElementById('pool-list'); if (el) el.scrollTop = 0; } break;
+    }
     case 'pool-sort-dir': prefs.poolSortDir = prefs.poolSortDir === 'asc' ? 'desc' : 'asc'; savePrefs(); render(); { const el = document.getElementById('pool-list'); if (el) el.scrollTop = 0; } break;
     case 'sort-dir': prefs.sortDir = prefs.sortDir === 'asc' ? 'desc' : 'asc'; savePrefs(); render(); break;
     case 'clear-draft': clearDraft(true); break;
@@ -2558,6 +2594,10 @@ app.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset && t.dataset.pick && S.cal){
     const id = t.dataset.pick;
+    if (t.checked && S.cal.onlyNew){
+      if (S.cal.keepDay !== S.cal.sel){ S.cal.keep = new Set(); S.cal.keepDay = S.cal.sel; }
+      S.cal.keep.add(id);
+    }
     if (t.checked) planAdd(id, S.cal.sel); else planRemove(id, S.cal.sel);
     render();
     const again = app.querySelector(`[data-pick="${CSS.escape(id)}"]`); if (again) again.focus({preventScroll:true});
@@ -2571,6 +2611,14 @@ app.addEventListener('change', e => {
     return;
   }
   if (t.id === 'imp-date-on'){ S.impDateOn = prefs.impDateOn = t.checked; savePrefs(); render(); const el = document.getElementById('imp-date-on'); if (el) el.focus(); return; }
+  if (t.id === 'pool-add-filter' && S.cal){
+    const f = t.value; if (!POOL_FILTERS[f] || S.cal.filters.indexOf(f) >= 0) return;
+    S.cal.filters = S.cal.filters.concat(f);
+    if (f === 'new'){ S.cal.onlyNew = true; S.cal.keep = new Set(); }
+    render();
+    const el = document.getElementById('pool-list'); if (el) el.scrollTop = 0;
+    return;
+  }
   if (t.id === 'backup-file'){ importBackup(t.files && t.files[0]); t.value = ''; return; }
   if (t.id === 'gh-auto'){ setGhAuto(t.checked); return; }
   if (t.dataset && t.dataset.appeared){ setAppeared(t.dataset.appeared, t.value); return; }
