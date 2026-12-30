@@ -327,6 +327,25 @@ input[type=range]{width:100%}
 .memo{display:grid;gap:6px;margin-top:16px}
 .memohead{display:flex;align-items:center;gap:6px;width:100%;min-height:40px;padding:0;border:0;background:transparent;text-align:left;font-weight:700;font-size:.92rem}
 .memo textarea{min-height:88px;font-size:1rem;line-height:1.6}
+.wlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.wrow{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:4px}
+.wq{font-weight:700;font-size:1.05rem;overflow-wrap:anywhere}
+.wa{overflow-wrap:anywhere}
+.wsrc{display:flex;gap:4px 8px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:.85rem}
+.wsrc .tag{margin-left:0}
+.wlv{display:inline-flex;align-items:center;gap:5px}
+.wlv i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.wacts{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px}
+.wform{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center}
+.wform input[type=text],.wrow input[type=text]{min-width:0;padding:8px 10px;min-height:40px;border-radius:9px}
+.wcard{padding:18px;display:grid;gap:16px}
+.wbig{font-size:1.5rem;font-weight:700;line-height:1.5;text-align:center;padding:18px 0 4px;overflow-wrap:anywhere}
+.wans{font-size:1.25rem;line-height:1.6;text-align:center;border-top:1px dashed var(--rule);padding-top:14px;overflow-wrap:anywhere}
+.wcard>.row{justify-content:center}
+@media (max-width:520px){ .wform{grid-template-columns:1fr} }
+/* four tabs beside the name: tighter on a phone */
+@media (max-width:520px){ .top .wrap{gap:2px} .top .iconbtn{padding:8px 7px} }
+@media (max-width:350px){ .top h1{font-size:1rem} .top .iconbtn{padding:8px 4px} }
 .tagedit{display:grid;gap:8px;border-top:1px dashed var(--rule);padding-top:8px}
 .tagedit .chiprow{margin-top:0}
 .chiprow select.addfilter{width:auto;padding:4px 10px;min-height:34px;border-radius:9px;border-style:dashed;font-size:.9rem}
@@ -368,7 +387,7 @@ const S = {
   cur:null, idx:0, hint:0, filter:'all', showSrc:!prefs.hideSource, finish:false, plays:0,
   importText:'', parsed:null, parseErr:'', confirmDel:null, notice:'', syncErr:'', slow:false, stamped:false,
   remoteMsg:'', syncNote:'', fileErr:'', readMsg:'', ghMsg:'', ghErr:'', ghRepo:'', ghToken:'', draft:'', skipOpen:false,
-  sround:0, pick:null, libAll:false, libKeys:[], tagEdit:null, tagDraft:'', memoOpen:false, impTitle:'', impDateOn:true, impTags:[], impTagDraft:''
+  sround:0, pick:null, libAll:false, libKeys:[], tagEdit:null, tagDraft:'', memoOpen:false, wordsOpen:false, wq:'', wa:'', wordEdit:null, weq:'', wea:'', wordDel:null, wLevels:[], wKeys:[], review:null, impTitle:'', impDateOn:true, impTags:[], impTagDraft:''
 };
 
 /* ---------- storage ---------- */
@@ -708,6 +727,7 @@ function memoHTML(id, d, i){
 /* The text was replaced from outside: each note follows its sentence. A note whose sentence is gone is kept at the
    same place (or the last one), never thrown away. */
 function moveMemos(d, oldSegs){
+  moveWords(d, oldSegs);
   const old = d.memos, oldAt = d.memosAt || {};
   if (!old) return;
   const memos = {}, at = {};
@@ -719,6 +739,156 @@ function moveMemos(d, oldSegs){
     if (oldAt[k]) at[j] = oldAt[k];
   });
   d.memos = memos; d.memosAt = at;
+}
+
+/* ---------- words and short phrases, added from a segment and reviewed on their own page ----------
+   d.words[wid] = {seg, q, a, r, rAt, created, at}: r is the familiarity (0 = never reviewed, 1-4), seg the segment it
+   came from (-1 once that segment is gone). The dialog's title and tags are read live, so they are never out of date.
+   A deleted word stays behind as {del:true, at} so that sync does not bring it back. */
+function later(prev){ return new Date(Math.max(Date.now(), tms(prev) + 1)).toISOString(); }
+function wordsOf(d){ return Object.entries((d && d.words) || {}).filter(([k, w]) => w && !w.del); }
+function segWords(d, i){ return wordsOf(d).filter(([k, w]) => w.seg === i).sort((a, b) => String(a[1].created).localeCompare(String(b[1].created)) || a[0].localeCompare(b[0])); }
+function allWords(){
+  return Object.entries(S.dialogs).flatMap(([id, d]) => wordsOf(d).map(([wid, w]) => ({id, wid, d, w})))
+    .sort((a, b) => String(a.w.created).localeCompare(String(b.w.created)) || a.wid.localeCompare(b.wid));
+}
+function wordAt(id, wid){ const d = S.dialogs[id], w = d && d.words && d.words[wid]; return w && !w.del ? {id, wid, d, w} : null; }
+function saveWords(id){ bumpSync(S.dialogs[id]); persist(id); }
+function addWord(id, seg, q, a){
+  const d = S.dialogs[id]; if (!d) return;
+  const now = new Date().toISOString();
+  d.words = d.words || {};
+  d.words[uid8()] = {seg, q, a, r:0, rAt:'', created:now, at:now};
+  saveWords(id);
+}
+function editWord(id, wid, q, a){ const x = wordAt(id, wid); if (!x) return; Object.assign(x.w, {q, a, at:later(x.w.at)}); saveWords(id); }
+function removeWord(id, wid){ const x = wordAt(id, wid); if (!x) return; x.d.words[wid] = {del:true, at:later(x.w.at), created:x.w.created}; saveWords(id); }
+function rateWord(id, wid, l){ const x = wordAt(id, wid); if (!x) return; x.w.r = l; x.w.rAt = later(x.w.rAt); saveWords(id); }
+/* text replaced from outside: each word stays with its sentence (or the nearest place) */
+function moveWords(d, oldSegs){
+  wordsOf(d).forEach(([k, w]) => {
+    if (!(w.seg >= 0)) return;
+    const text = oldSegs[w.seg] && oldSegs[w.seg].text;
+    if (d.segs[w.seg] && d.segs[w.seg].text === text) return;
+    const j = d.segs.findIndex(x => x.text === text);
+    w.seg = j >= 0 ? j : Math.min(w.seg, d.segs.length - 1);
+  });
+}
+/* both sides' words are kept; for one word, the later edit (or delete) and the later review each win */
+function mergeWords(lw, rw){
+  lw = lw || {}; rw = rw || {};
+  const out = {};
+  new Set([...Object.keys(lw), ...Object.keys(rw)]).forEach(k => {
+    const a = lw[k], b = rw[k];
+    if (!a || !b){ out[k] = clone(a || b); return; }
+    const base = tms(b.at) > tms(a.at) ? b : a, rev = tms(b.rAt) > tms(a.rAt) ? b : a;
+    out[k] = base.del ? clone(base) : Object.assign(clone(base), {r:rev.r || 0, rAt:rev.rAt || ''});
+  });
+  return out;
+}
+/* one word in a list: shown, or being edited */
+function wordRowHTML(x, meta){
+  const key = x.id + ':' + x.wid, ids = `data-id="${esc(x.id)}" data-w="${esc(x.wid)}"`;
+  if (S.wordEdit === key) return `<li class="wrow"><input type="text" id="we-q" value="${esc(S.weq)}" aria-label="题目"><input type="text" id="we-a" value="${esc(S.wea)}" aria-label="答案">
+    <div class="wacts"><button class="btn small ghost" data-act="word-cancel">取消</button><button class="btn small" data-act="word-save" ${ids}>保存</button></div></li>`;
+  return `<li class="wrow"><div class="wq">${esc(x.w.q)}</div><div class="wa">${esc(x.w.a)}</div>${meta || ''}
+    <div class="wacts">${S.wordDel === key
+      ? `<button class="btn small ghost" data-act="word-cancel">取消</button><button class="btn small danger" data-act="word-del" ${ids}>确认删除</button>`
+      : `${meta && x.w.seg >= 0 ? `<button class="btn small" data-act="word-jump" ${ids}>去原句</button>` : ''}<button class="btn small ghost" data-act="word-edit" ${ids}>编辑</button><button class="btn small ghost" data-act="word-ask-del" ${ids}>删除</button>`}</div></li>`;
+}
+/* on the study page: closed on every new question, because the answers give things away */
+function segWordsHTML(id, d, i){
+  const list = segWords(d, i), open = S.wordsOpen;
+  return `<div class="memo"><button class="memohead" data-act="words-toggle" aria-expanded="${open}"><span aria-hidden="true">${open ? '▾' : '▸'}</span>第 ${i + 1} 段的单词 / 短句${list.length ? `<span class="tag">${list.length}</span>` : ''}</button>
+    ${open ? `${list.length ? `<ul class="wlist">${list.map(([wid, w]) => wordRowHTML({id, wid, d, w})).join('')}</ul>` : ''}
+    <div class="wform"><input type="text" id="w-q" value="${esc(S.wq)}" placeholder="题目（单词或短句）" aria-label="题目" autocapitalize="off"><input type="text" id="w-a" value="${esc(S.wa)}" placeholder="答案" aria-label="答案" autocapitalize="off">
+      <button class="btn small" data-act="word-add">添加</button></div>` : ''}</div>`;
+}
+function submitWord(){
+  const d = curDialog(); if (!d) return;
+  const q = S.wq.trim(), a = S.wa.trim();
+  if (!q || !a){ const el = document.getElementById(q ? 'w-a' : 'w-q'); if (el) el.focus(); return; }   /* both are needed */
+  addWord(S.cur, S.idx, q, a);
+  S.wq = ''; S.wa = ''; render();
+  const el = document.getElementById('w-q'); if (el) el.focus();
+}
+function submitWordEdit(id, wid){
+  const q = S.weq.trim(), a = S.wea.trim();
+  if (!q || !a) return;
+  editWord(id, wid, q, a); S.wordEdit = null; render();
+}
+
+/* ---------- the word page ---------- */
+/* levels: 0 = never reviewed, 1-4 = familiarity. Nothing chosen means no limit. */
+function wordList(){
+  S.wKeys = S.wKeys.filter(k => allWords().some(x => hasKey(x.d, k)));       /* a filter nothing matches any more is dropped */
+  const anyOf = (d, prefix) => { const ks = S.wKeys.filter(k => k.indexOf(prefix) === 0); return !ks.length || ks.some(k => hasKey(d, k)); };
+  return allWords().filter(x => (!S.wLevels.length || S.wLevels.indexOf(x.w.r || 0) >= 0) && anyOf(x.d, 'type:') && anyOf(x.d, 'tag:'));
+}
+function levelDot(l){ return `<span class="wlv"><i style="background:var(--r${l})"></i>${l ? LEVELS[l-1].name : '没复习过'}</span>`; }
+function wordSourceHTML(x){ return `<div class="wsrc">${levelDot(x.w.r || 0)}<span>${esc(x.d.title)}</span>${x.d.domain ? `<span class="tag">${esc(x.d.domain)}</span>` : ''}${userTagsHTML(x.d)}</div>`; }
+function viewWords(){
+  const all = allWords();
+  let h = mainBar('words') + '<main class="wrap">' + noticeHTML();
+  if (!all.length) return h + `<section class="empty"><h2>还没有单词</h2><p>学习时，在每一段下面点“单词 / 短句”，填上题目和答案，就会出现在这里。</p>
+    <button class="btn primary" data-act="library">去题库</button></section></main>`;
+  const list = wordList();
+  const has = l => S.wLevels.indexOf(l) >= 0, reviewed = [1,2,3,4].every(has);
+  const chip = (act, attr, on, label) => `<button class="seg${on ? ' on' : ''}" data-act="${act}"${attr} aria-pressed="${on}">${label}</button>`;
+  const n = l => all.filter(x => (x.w.r || 0) === l).length;
+  h += `<p class="summary">共 ${all.length} 条，没复习过 ${n(0)} 条</p>
+    <div class="chiprow"><span class="cl">复习情况</span>${chip('wl-level', ' data-l="0"', has(0), '没复习过')}${chip('wl-reviewed', '', reviewed, '复习过')}</div>
+    <div class="chiprow"><span class="cl">熟练度</span>${LEVELS.map(x => chip('wl-level', ` data-l="${x.l}"`, has(x.l), `${x.l} ${x.name} ${n(x.l)}`)).join('')}</div>
+    ${groupChips('wl-filter', k => S.wKeys.indexOf(k) >= 0)}
+    <div class="row" style="margin:16px 0 4px"><button class="btn primary" data-act="review-start"${list.length ? '' : ' disabled'}>开始复习（${list.length} 条）</button></div>`;
+  if (!list.length) h += '<p class="notice">没有符合条件的单词。</p>';
+  h += `<ul class="wlist">${list.map(x => wordRowHTML(x, wordSourceHTML(x))).join('')}</ul>`;
+  return h + '<div style="height:40px"></div></main>';
+}
+function startReview(items){
+  if (!items.length) return;
+  S.review = {items:items.map(x => [x.id, x.wid]), i:0, shown:false};     /* fixed for this run: rating a word does not drop it */
+  S.wordEdit = null; S.wordDel = null; render(); window.scrollTo(0,0);
+}
+function reviewStep(dir){
+  const v = S.review; if (!v) return;
+  const i = Math.max(0, Math.min(v.i + dir, v.items.length));
+  if (i === v.i) return;
+  v.i = i; v.shown = false; render(); window.scrollTo(0,0);
+}
+function reviewRate(l){
+  const v = S.review; if (!v || !v.shown) return;                          /* look at the answer first */
+  const [id, wid] = v.items[v.i];
+  rateWord(id, wid, l);
+  render();
+  if (prefs.autoNext) setTimeout(() => { if (S.review === v && v.shown && v.items[v.i] && v.items[v.i][1] === wid) reviewStep(1); }, 280);
+}
+function viewReview(){
+  const v = S.review;
+  v.items = v.items.filter(([id, wid]) => wordAt(id, wid));                /* words deleted in the meantime */
+  v.i = Math.min(v.i, v.items.length);
+  if (!v.items.length){ S.review = null; return viewWords(); }
+  const n = v.items.length, done = v.i >= n;
+  let h = topBar(`<button class="iconbtn" data-act="words" aria-label="返回单词列表">← 单词</button>`, '复习', `<span class="counter">${done ? '完成' : (v.i + 1) + ' / ' + n}</span>`);
+  h += '<main class="wrap">' + (S.syncErr ? `<p class="notice syncerr">${esc(S.syncErr)}</p>` : '');
+  if (done){
+    const items = v.items.map(([id, wid]) => wordAt(id, wid)), weak = items.filter(x => (x.w.r || 0) <= 2).length;
+    return h + `<section class="done"><h2>这一组复习完了</h2>
+      <div class="legend">${[4,3,2,1,0].map(l => { const c = items.filter(x => (x.w.r || 0) === l).length; return c ? `<span><i style="background:var(--r${l})"></i>${l ? LEVELS[l-1].name : '没评'} ${c}</span>` : ''; }).join('')}</div>
+      <div class="row">${weak ? `<button class="btn primary" data-act="review-weak">再复习不熟的 ${weak} 条</button>` : ''}<button class="btn" data-act="review-again">整组再来一遍</button><button class="btn ghost" data-act="words">回单词列表</button></div></section></main>`;
+  }
+  const x = wordAt(...v.items[v.i]), cur = x.w.r || 0;
+  h += `<article class="card wcard">${wordSourceHTML(x)}
+      <div class="wbig">${esc(x.w.q)}</div>
+      ${v.shown ? `<div class="wans" aria-live="polite">${esc(x.w.a)}</div>` : ''}
+      <div class="row"><button class="btn${v.shown ? ' ghost' : ' primary'}" data-act="review-show">${v.shown ? '遮住答案' : '看答案'} <span class="kb">J</span></button>
+        ${x.w.seg >= 0 ? `<button class="btn" data-act="word-jump" data-id="${esc(x.id)}" data-w="${esc(x.wid)}">跳到原句，再练一次</button>` : ''}</div></article>`;
+  if (v.shown) h += `<section class="rate"><div class="q">这一条你现在的熟悉度？${prefs.autoNext ? '选完自动进入下一条。' : ''}</div>
+    <div class="rgrid">${LEVELS.map(l => `<button class="rbtn${cur === l.l ? ' on' : ''}" data-act="word-rate" data-l="${l.l}" aria-pressed="${cur === l.l}"><i style="background:var(--r${l.l})"></i>${l.name}<span class="kb">${l.l}</span></button>`).join('')}</div></section>`;
+  h += `<div class="spacer"></div></main><nav class="foot"><div class="wrap">
+    <button class="btn" data-act="review-prev" ${v.i ? '' : 'disabled'}>上一条 <span class="kb">P</span></button>
+    <button class="btn" data-act="review-next">${v.i >= n - 1 ? '完成' : '下一条'} <span class="kb">N</span></button></div></nav>`;
+  return h;
 }
 
 /* filter keys are "type:Medical" or "tag:难" */
@@ -871,7 +1041,7 @@ function studiedOn(d, date){
 }
 function openDialog(id, opts){
   const d = S.dialogs[id]; if (!d) return;
-  const round = curRound(), joined = !inRound(d, round);
+  const round = curRound(), joined = !inRound(d, round) && !(opts && opts.noJoin);   /* just looking up a word's sentence does not add it to the round */
   if (joined){ editProg(d, round); bumpSync(d); }
   if (markStudied(d) || joined) persist(id);
   S.back = (opts && opts.back) || '';                /* where the "←" in the study page goes back to */
@@ -881,13 +1051,14 @@ function openDialog(id, opts){
   S.filter = (opts && opts.filter) || 'all';
   if (opts && opts.fromStart) S.idx = S.filter === 'weak' ? (weakList(d)[0] ?? 0) : 0;
   else S.idx = Math.min(prog(d).pos || 0, d.segs.length - 1);
+  if (opts && opts.seg >= 0) S.idx = Math.min(opts.seg, d.segs.length - 1);
   if (S.filter === 'weak'){ const wl = weakList(d); if (wl.length && wl.indexOf(S.idx) < 0) S.idx = wl.find(i => i >= S.idx) ?? wl[0]; }
   resetSeg();
   S.meta.lastId = id; persist('meta');
   render(); window.scrollTo(0,0);
 }
 /* Called whenever the question changes. The typing box is only a place to practise typing, so its text is dropped here. */
-function resetSeg(){ S.draft = ''; S.memoOpen = false; S.hint = 0; S.showSrc = !prefs.hideSource; S.plays = 0; if (synth){ synth.cancel(); } speaking = false; }
+function resetSeg(){ S.draft = ''; S.memoOpen = false; S.wordsOpen = false; S.wq = ''; S.wa = ''; S.wordEdit = null; S.wordDel = null; S.hint = 0; S.showSrc = !prefs.hideSource; S.plays = 0; if (synth){ synth.cancel(); } speaking = false; }
 function goTo(i){
   const d = curDialog(); if (!d) return;
   S.idx = Math.max(0, Math.min(i, d.segs.length - 1)); S.finish = false;
@@ -1013,6 +1184,11 @@ function saveEdit(){
     for (let i = 0; i < Math.max(d.segs.length, segs.length); i++) if ((before[i] || '') !== (memos[i] || '')) memosAt[i] = now;
     d.memos = memos; d.memosAt = memosAt;
   }
+  wordsOf(d).forEach(([k, w]) => {
+    if (!(w.seg >= 0)) return;
+    const j = segs.findIndex(x => x.orig === w.seg);
+    if (j !== w.seg){ w.seg = j; w.at = later(w.at); }
+  });
   Object.keys(d.rounds || {}).forEach(n => { const on = d.rounds[n].on; const p = editProg(d, Number(n)); p.on = on; remap(p); });
   const tags = parseTags(e.tags);
   if (jstr(tags) !== jstr(tagsOf(d))) writeTags(d, tags);
@@ -1330,7 +1506,7 @@ function pkey(d){ return d.source ? 'src:' + d.source : 'title:' + d.title; }
 function progEntry(d){
   return {title:d.title, segs:d.segs.length, ratings:d.ratings || {}, ratingsAt:d.ratingsAt || {}, pos:d.pos || 0,
     completions:d.completions || [], appeared:d.appeared || '', plan:planOf(d), skip:skipOf(d), order:d.order || null, studied:studiedOf(d),
-    rounds:d.rounds || {}, tags:tagsOf(d), tagsAt:d.tagsAt || '', memos:d.memos || {}, memosAt:d.memosAt || {},
+    rounds:d.rounds || {}, tags:tagsOf(d), tagsAt:d.tagsAt || '', memos:d.memos || {}, memosAt:d.memosAt || {}, words:d.words || {},
     updated:d.updated, psync:pstamp(d)};
 }
 function segFields(o){ return {ratings:o.ratings || {}, ratingsAt:o.ratingsAt || {}}; }
@@ -1452,8 +1628,9 @@ function mergeProgress(rd, mode){
     const rounds = mergeRounds(d.rounds, r.rounds);
     const tg = tms(r.tagsAt) > tms(d.tagsAt) ? {tags:tagsOf(r), tagsAt:r.tagsAt} : {tags:tagsOf(d), tagsAt:d.tagsAt || ''};
     const nm = mergeSegMap(d.memos, d.memosAt, 0, r.memos, r.memosAt, 0);       /* notes: the later edit of each one wins */
-    if (doPush && jstr([next[key].rounds || {}, tagsOf(next[key]), next[key].tagsAt || '', next[key].memos || {}, next[key].memosAt || {}]) !== jstr([rounds, tg.tags, tg.tagsAt, nm.val, nm.at])){
-      next[key] = Object.assign({}, next[key], {rounds, memos:nm.val, memosAt:nm.at}, tg); changed = true;
+    const words = mergeWords(d.words, r.words);
+    if (doPush && jstr([next[key].rounds || {}, tagsOf(next[key]), next[key].tagsAt || '', next[key].memos || {}, next[key].memosAt || {}, next[key].words || {}]) !== jstr([rounds, tg.tags, tg.tagsAt, nm.val, nm.at, words])){
+      next[key] = Object.assign({}, next[key], {rounds, memos:nm.val, memosAt:nm.at, words}, tg); changed = true;
     }
     /* "同步到 GitHub" never overwrites a newer copy on GitHub; it only counts them so the page can say so */
     if (!doPull && remoteNewer && jstr([Number(r.pos) || 0, r.completions || [], r.appeared || '', r.plan || [], r.skip || [], r.order || null]) !== jstr([d.pos || 0, d.completions || [], d.appeared || '', planOf(d), skipOf(d), d.order || null])) skippedNewer++;
@@ -1461,6 +1638,7 @@ function mergeProgress(rd, mode){
     if (jstr(studiedOf(d)) !== jstr(st)){ d.studied = st; persist(id); }
     if (jstr(d.rounds || {}) !== jstr(rounds)){ d.rounds = clone(rounds); persist(id); applied++; }
     if (jstr([d.memos || {}, d.memosAt || {}]) !== jstr([nm.val, nm.at])){ d.memos = clone(nm.val); d.memosAt = clone(nm.at); persist(id); applied++; }
+    if (jstr(d.words || {}) !== jstr(words)){ d.words = clone(words); persist(id); applied++; }
     if ((d.tagsAt || '') !== tg.tagsAt){ d.tags = tg.tags.slice(); d.tagsAt = tg.tagsAt; persist(id); applied++; }
     const segChanged = jstr(segFields(d)) !== jstr(seg);
     if (!remoteNewer && !segChanged) continue;
@@ -1768,7 +1946,7 @@ function viewLoading(){
 function mainBar(current){
   const tab = (act, label, aria) => `<button class="iconbtn" data-act="${act}"${aria ? ` aria-label="${aria}"` : ''}${current === act ? ' aria-current="page"' : ''}>${label}</button>`;
   return topBar('', `<button class="brandbtn" data-act="home" aria-label="Design Text，回到首页">Design Text</button>`,
-    tab('library', '题库') + tab('calendar', '日历', '学习日历') + tab('settings', '设置', '设置'));
+    tab('library', '题库') + tab('words', '单词', '背单词') + tab('calendar', '日历', '学习日历') + tab('settings', '设置', '设置'));
 }
 function viewHome(){
   const round = curRound();
@@ -1857,7 +2035,7 @@ function viewLibrary(){
         ${pastHTML(d, round)}
       </button>
       <div class="tools"><label class="dateline">出现时间<input type="date" value="${esc(appearedOf(d))}" data-appeared="${esc(d.id)}" aria-label="出现时间"></label>${S.confirmDel === d.id
-        ? `<span class="counter" style="white-space:normal;text-align:right;font-size:.85rem">${d.fromFile ? '删除后进度会清空。它还在 dialogs.json 里，下次打开页面会再出现。' : '删除后进度也会清空'}</span><button class="btn small ghost" data-act="cancel-del">取消</button><button class="btn small danger" data-act="del" data-id="${esc(d.id)}">确认删除</button>`
+        ? `<span class="counter" style="white-space:normal;text-align:right;font-size:.85rem">${d.fromFile ? '删除后进度、笔记和单词会清空。它还在 dialogs.json 里，下次打开页面会再出现。' : '删除后进度、笔记和单词也会清空'}</span><button class="btn small ghost" data-act="cancel-del">取消</button><button class="btn small danger" data-act="del" data-id="${esc(d.id)}">确认删除</button>`
         : `${member ? '' : `<button class="btn small" data-act="round-join" data-id="${esc(d.id)}">＋ 加入第 ${round} 轮</button>`}${planBtn(d)}<button class="btn small ghost" data-act="tag-open" data-id="${esc(d.id)}" aria-expanded="${S.tagEdit === d.id}">标签</button><button class="btn small ghost" data-act="edit" data-id="${esc(d.id)}">编辑</button><button class="btn small ghost" data-act="ask-del" data-id="${esc(d.id)}">删除</button>`}</div>
       ${S.tagEdit === d.id ? tagEditHTML(d) : ''}
     </li>`;
@@ -2001,7 +2179,7 @@ function viewStudy(){
       : `<button class="btn ghost" data-act="hide-ans">遮住答案再试一次 <span class="kb">J</span></button>`}
       ${synth && s.ref && S.hint > 0 ? `<button class="btn small ghost" data-act="toggle-tap" aria-pressed="${prefs.tapWord !== false}" style="flex:none;min-width:0">点词发音：${prefs.tapWord !== false ? '开' : '关'}</button>` : ''}</div>
   </article>`;
-  h += memoHTML(S.cur, d, S.idx);
+  h += memoHTML(S.cur, d, S.idx) + segWordsHTML(S.cur, d, S.idx);
   const cur = (prog(d).ratings || {})[S.idx] || 0;
   h += `<section class="rate"><div class="q">这一段你现在的熟悉度？${prefs.autoNext ? '选完自动进入下一段。' : ''}</div>
     <div class="rgrid">${LEVELS.map(x => `<button class="rbtn${cur===x.l?' on':''}" data-act="rate" data-l="${x.l}" aria-pressed="${cur===x.l}"><i style="background:var(--r${x.l})"></i>${x.name}<span class="kb">${x.l}</span></button>`).join('')}</div>${segHistoryHTML(d, S.idx, curRound())}</section>
@@ -2112,7 +2290,7 @@ function viewSettings(){
 }
 
 /* ---------- calendar view ---------- */
-function backLabel(){ return S.back === 'calendar' ? '日历' : S.back === 'library' ? '题库' : '首页'; }
+function backLabel(){ return S.back === 'words' ? '单词' : S.back === 'calendar' ? '日历' : S.back === 'library' ? '题库' : '首页'; }
 function dayTitle(date){
   const dt = dateFromStr(date);
   return (dt.getMonth() + 1) + ' 月 ' + dt.getDate() + ' 日 ' + WEEK[dt.getDay()];
@@ -2317,6 +2495,7 @@ function render(){
   if (S.mode === 'loading' || S.mode === 'db-loading') html = viewLoading();
   else if (S.view === 'library') html = viewLibrary();
   else if (S.view === 'round') html = viewRound();
+  else if (S.view === 'words') html = S.review ? viewReview() : viewWords();
   else if (S.view === 'import') html = viewImport();
   else if (S.view === 'study') html = viewStudy();
   else if (S.view === 'edit') html = viewEdit();
@@ -2328,6 +2507,7 @@ function render(){
   const keepCell = ae && ae.classList && ae.classList.contains('cell') && ae.dataset.date;
   const keepQ = ae && ae.id === 'cal-q' && S.view === 'calendar' ? [ae.selectionStart, ae.selectionEnd] : null;
   const keepMemo = ae && ae.id === 'memo-box' ? [ae.dataset.memo + ':' + ae.dataset.mi, ae.selectionStart, ae.selectionEnd] : null;
+  const keepWord = ae && ['w-q', 'w-a', 'we-q', 'we-a'].indexOf(ae.id) >= 0 ? [ae.id, ae.selectionStart, ae.selectionEnd] : null;
   const keepTag = ae && ae.id === 'tag-new';
   const pool = document.getElementById('pool-list'), poolTop = pool ? pool.scrollTop : 0;   /* ticking a box must not jump the list */
   app.innerHTML = html;
@@ -2345,11 +2525,12 @@ function render(){
   if (keep) focusNote();
   if (keepTag){ const el = document.getElementById('tag-new'); if (el) el.focus(); }
   if (keepMemo){ const el = document.getElementById('memo-box'); if (el && el.dataset.memo + ':' + el.dataset.mi === keepMemo[0]){ el.focus(); el.setSelectionRange(keepMemo[1], keepMemo[2]); } }
+  if (keepWord){ const el = document.getElementById(keepWord[0]); if (el){ el.focus(); el.setSelectionRange(keepWord[1], keepWord[2]); } }
   if (keepQ){ const q = document.getElementById('cal-q'); if (q){ q.focus(); try { q.setSelectionRange(keepQ[0], keepQ[1]); } catch(e){} } }
   if (keepCell){ const el = app.querySelector(`.cell[data-date="${keepCell}"]`); if (el) el.focus(); }
 }
 function goHome(view){
-  S.view = view || 'home'; S.confirmDel = null; S.saved = null; S.edit = null; S.back = ''; S.pick = null; S.tagEdit = null; S.tagDraft = '';
+  S.view = view || 'home'; S.confirmDel = null; S.saved = null; S.edit = null; S.back = ''; S.pick = null; S.tagEdit = null; S.tagDraft = ''; S.wordEdit = null; S.wordDel = null;
   if (synth) synth.cancel(); render(); window.scrollTo(0,0); if (ghTimer) syncProgress(false);
 }
 function focusNote(){
@@ -2397,6 +2578,32 @@ app.addEventListener('click', e => {
       render(); break;
     }
     case 'tag-add': addTag(b.dataset.id); break;
+    case 'words': S.review = null; goHome('words'); break;
+    case 'words-toggle': {
+      S.wordsOpen = !S.wordsOpen; S.wordEdit = null; S.wordDel = null; render();
+      const el = document.getElementById('w-q'); if (el && d && !segWords(d, S.idx).length) el.focus();
+      break;
+    }
+    case 'word-add': submitWord(); break;
+    case 'word-edit': { const x = wordAt(b.dataset.id, b.dataset.w); if (x){ S.wordEdit = x.id + ':' + x.wid; S.weq = x.w.q; S.wea = x.w.a; S.wordDel = null; render(); const el = document.getElementById('we-q'); if (el) el.focus(); } break; }
+    case 'word-save': submitWordEdit(b.dataset.id, b.dataset.w); break;
+    case 'word-ask-del': S.wordDel = b.dataset.id + ':' + b.dataset.w; S.wordEdit = null; render(); break;
+    case 'word-cancel': S.wordEdit = null; S.wordDel = null; render(); break;
+    case 'word-del': removeWord(b.dataset.id, b.dataset.w); S.wordDel = null; render(); break;
+    case 'word-jump': { const x = wordAt(b.dataset.id, b.dataset.w); if (x) openDialog(x.id, {back:'words', seg:x.w.seg, noJoin:true}); break; }
+    case 'wl-level': { const l = Number(b.dataset.l); S.wLevels = S.wLevels.indexOf(l) >= 0 ? S.wLevels.filter(x => x !== l) : S.wLevels.concat(l); render(); break; }
+    case 'wl-reviewed': {
+      const on = [1,2,3,4].every(l => S.wLevels.indexOf(l) >= 0), rest = S.wLevels.filter(l => l === 0);
+      S.wLevels = on ? rest : rest.concat(1,2,3,4); render(); break;
+    }
+    case 'wl-filter': { const k = b.dataset.k; S.wKeys = S.wKeys.indexOf(k) >= 0 ? S.wKeys.filter(x => x !== k) : S.wKeys.concat(k); render(); break; }
+    case 'review-start': startReview(wordList()); break;
+    case 'review-show': if (S.review){ S.review.shown = !S.review.shown; render(); } break;
+    case 'review-prev': reviewStep(-1); break;
+    case 'review-next': reviewStep(1); break;
+    case 'word-rate': reviewRate(Number(b.dataset.l)); break;
+    case 'review-again': if (S.review) startReview(S.review.items.map(x => wordAt(...x)).filter(Boolean)); break;
+    case 'review-weak': if (S.review) startReview(S.review.items.map(x => wordAt(...x)).filter(x => x && (x.w.r || 0) <= 2)); break;
     case 'memo-toggle': {
       S.memoOpen = !S.memoOpen; render();
       const el = document.getElementById('memo-box');
@@ -2627,6 +2834,8 @@ app.addEventListener('keydown', e => {
 app.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing) return;                      /* not while an input method is composing */
   if (e.target.id === 'tag-new'){ e.preventDefault(); addTag(e.target.dataset.id); }
+  if (e.target.id === 'w-q' || e.target.id === 'w-a'){ e.preventDefault(); submitWord(); }     /* with only one side filled, Enter moves to the other */
+  if ((e.target.id === 'we-q' || e.target.id === 'we-a') && S.wordEdit){ e.preventDefault(); submitWordEdit(...S.wordEdit.split(':')); }
   if (e.target.id === 'imp-tag-new'){ e.preventDefault(); addImpTag(); }
 });
 /* the day cells are focusable: Enter / Space picks the day */
@@ -2643,6 +2852,10 @@ app.addEventListener('input', e => {
   if (t.id === 'imp-tag-new') S.impTagDraft = t.value;
   if (S.view === 'edit' && S.edit) editInput(t);
   if (t.id === 'tag-new') S.tagDraft = t.value;
+  if (t.id === 'w-q') S.wq = t.value;
+  if (t.id === 'w-a') S.wa = t.value;
+  if (t.id === 'we-q') S.weq = t.value;
+  if (t.id === 'we-a') S.wea = t.value;
   if (t.dataset && t.dataset.memo) setMemo(t.dataset.memo, Number(t.dataset.mi), t.value);
   if (t.id === 'gh-repo') S.ghRepo = t.value;
   if (t.id === 'gh-token') S.ghToken = t.value;
@@ -2697,7 +2910,7 @@ app.addEventListener('change', e => {
    type letters, so there they need Alt held (matched by physical key, so it also works with an IME or on a Mac). */
 document.addEventListener('keydown', e => {
   if (S.view !== 'study' || e.metaKey || e.ctrlKey) return;
-  if (e.target.id === 'memo-box'){ if (e.key === 'Escape') e.target.blur(); return; }   /* notes take every key, Alt included */
+  if (['memo-box', 'w-q', 'w-a', 'we-q', 'we-a'].indexOf(e.target.id) >= 0){ if (e.key === 'Escape') e.target.blur(); return; }   /* notes and words take every key, Alt included */
   const tag = (e.target.tagName || '').toLowerCase();
   const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
   if (typing && !e.altKey){ if (e.key === 'Escape' && tag === 'textarea') e.target.blur(); return; }
@@ -2718,6 +2931,17 @@ document.addEventListener('keydown', e => {
   else if (k === 'j' || k === 'J' || k === 'a' || k === 'A'){ S.hint = S.hint >= 4 ? 0 : 4; render(); }        /* show / hide the full answer */
   else if (k === 'c' || k === 'C'){ clearDraft(false); }
   else if (/^[1-4]$/.test(k)){ rate(Number(k)); }
+});
+
+/* shortcuts while reviewing words */
+document.addEventListener('keydown', e => {
+  if (S.view !== 'words' || !S.review || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (['input', 'textarea', 'select'].indexOf((e.target.tagName || '').toLowerCase()) >= 0) return;
+  const k = e.key.toLowerCase();
+  if (k === 'j' || k === 'a'){ e.preventDefault(); S.review.shown = !S.review.shown; render(); }
+  else if (k === 'n' || k === 'arrowright'){ e.preventDefault(); reviewStep(1); }
+  else if (k === 'p' || k === 'arrowleft'){ e.preventDefault(); reviewStep(-1); }
+  else if (/^[1-4]$/.test(k)) reviewRate(Number(k));
 });
 
 document.addEventListener('visibilitychange', () => {
