@@ -317,11 +317,14 @@ input[type=range]{width:100%}
 .chiprow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .chiprow .cl{color:var(--muted);font-size:.85rem}
 .tag.utag{border-color:var(--accent);color:var(--accent)}
+.tag.unplanned{border-color:var(--r2);background:color-mix(in srgb, var(--r2) 16%, transparent);color:var(--ink)}
+.pickdrop .sortbar{margin-top:8px}
 .past{display:grid;grid-template-columns:auto minmax(40px,1fr) auto;gap:8px;align-items:center;color:var(--muted);font-size:.8rem;font-weight:400}
 .past .bar{height:5px;opacity:.75}
 .past-seg{margin:10px 0 0;color:var(--muted)}
 .tagedit{display:grid;gap:8px;border-top:1px dashed var(--rule);padding-top:8px}
 .tagedit .chiprow{margin-top:0}
+.field .tagedit{border-top:0;padding-top:0}
 .tagedit .row input[type=text]{flex:1;width:auto;min-width:120px;padding:6px 10px;min-height:36px;border-radius:9px}
 .roundpick{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .roundpick .pick{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -348,7 +351,7 @@ const LEVELS = [
 
 /* ---------- prefs (per device) ---------- */
 const PKEY = 'ccl-notebook-prefs';
-let prefs = {zhVoice:'', enVoice:'', rate:1, hideSource:false, autoNext:true, typeBox:true, tapWord:true, sortBy:'recent', sortDir:'desc', calMode:'month', doneOpen:true};
+let prefs = {zhVoice:'', enVoice:'', rate:1, hideSource:false, autoNext:true, typeBox:true, tapWord:true, sortBy:'recent', sortDir:'desc', poolSortBy:'recent', poolSortDir:'desc', calMode:'month', doneOpen:true, impDateOn:true};
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(PKEY) || '{}')); } catch(e){}
 function savePrefs(){ try { localStorage.setItem(PKEY, JSON.stringify(prefs)); } catch(e){} }
 
@@ -358,7 +361,7 @@ const S = {
   cur:null, idx:0, hint:0, filter:'all', showSrc:!prefs.hideSource, finish:false, plays:0,
   importText:'', parsed:null, parseErr:'', confirmDel:null, notice:'', syncErr:'', slow:false, stamped:false,
   remoteMsg:'', syncNote:'', fileErr:'', readMsg:'', ghMsg:'', ghErr:'', ghRepo:'', ghToken:'', draft:'', skipOpen:false,
-  sround:0, pick:null, libAll:false, libKeys:[], tagEdit:null, tagDraft:''
+  sround:0, pick:null, libAll:false, libKeys:[], tagEdit:null, tagDraft:'', impTitle:'', impDateOn:true, impTags:[], impTagDraft:''
 };
 
 /* ---------- storage ---------- */
@@ -603,7 +606,7 @@ function fmtDate(iso){
 }
 /* ---------- study rounds ----------
    Round 1 is the progress stored on the dialog itself (ratings, pos, completions), exactly as before rounds existed.
-   Later rounds live in d.rounds[n] = {on, ratings, ratingsAt, pos, completions, at}, so starting a new round never
+   Later rounds live in d.rounds[n] = {on, ratings, ratingsAt, pos, completions, at, since}, so starting a new round never
    touches an earlier one. Every dialog is in round 1; a later round holds only the dialogs picked for it. */
 function roundRec(d, n){ return (d && d.rounds && d.rounds[n]) || null; }
 function inRound(d, n){ const p = roundRec(d, n); return n === 1 || !!(p && p.on); }
@@ -618,6 +621,18 @@ function curRound(){
   const max = maxRound(), m = S.meta;
   return (m.round >= 1 && m.round <= max && m.roundMax === max) ? m.round : max;
 }
+/* the day round n began: the earliest day a dialog was put into it ('' for round 1, which has always been there) */
+function roundStart(n){
+  let first = '';
+  if (n > 1) Object.values(S.dialogs).forEach(d => {
+    const p = roundRec(d, n); if (!p) return;
+    const day = p.since || ymd(p.at);
+    if (day && (!first || day < first)) first = day;
+  });
+  return first;
+}
+/* planned on some day since the round began; a plan from before it belongs to an earlier round */
+function plannedInRound(d, start){ return planOf(d).some(x => x >= start); }
 function setRound(n){ S.meta.round = n; S.meta.roundMax = maxRound(); persist('meta'); }
 /* progress of a dialog in a round, for reading */
 function prog(d, n){
@@ -631,6 +646,7 @@ function editProg(d, n){
   d.rounds = d.rounds || {};
   const p = d.rounds[n] || (d.rounds[n] = {on:true, ratings:{}, ratingsAt:{}, pos:0, completions:[]});
   p.on = true;
+  if (!p.since) p.since = roundStart(n) || todayStr();
   p.at = new Date(Math.max(Date.now(), tms(p.at) + 1)).toISOString();
   return p;
 }
@@ -688,24 +704,25 @@ function barHTML(d, round){
 function curDialog(){ return S.cur ? S.dialogs[S.cur] : null; }
 function weakList(d){ const r = prog(d).ratings || {}; return d.segs.map((s,i) => i).filter(i => (r[i] || 0) <= 2); }
 function navList(d){ return S.filter === 'weak' ? weakList(d) : d.segs.map((s,i) => i); }
-/* library order: by last studied, the date a question appeared, type (domain), times studied or familiarity */
-const SORTS = {recent:'最近学习', date:'出现时间', type:'类型', times:'学过次数', familiar:'熟悉度'};
-const SORT_DEFAULT_DIR = {recent:'desc', date:'desc', type:'asc', times:'asc', familiar:'asc'};
-const SORT_DIR_LABEL = {recent:['最久在前','最近在前'], date:['最早在前','最新在前'], type:['A → Z','Z → A'], times:['少 → 多','多 → 少'], familiar:['不熟在前','熟练在前']};
+/* library order: by last studied, the order they were imported in (d.created, to the millisecond), the date a question appeared, type (domain), times studied or familiarity */
+const SORTS = {recent:'最近学习', added:'导入顺序', date:'出现时间', type:'类型', times:'学过次数', familiar:'熟悉度'};
+const SORT_DEFAULT_DIR = {recent:'desc', added:'desc', date:'desc', type:'asc', times:'asc', familiar:'asc'};
+const SORT_DIR_LABEL = {recent:['最久在前','最近在前'], added:['先导入在前','后导入在前'], date:['最早在前','最新在前'], type:['A → Z','Z → A'], times:['少 → 多','多 → 少'], familiar:['不熟在前','熟练在前']};
 function familiarity(d){
   const n = d.segs.length || 1, r = prog(d).ratings || {}; let sum = 0;
   d.segs.forEach((s, i) => { sum += r[i] || 0; });
   return sum / (4 * n);                               /* 0 = nothing rated … 1 = every segment 熟练 */
 }
-function sortedDialogs(){
-  const by = SORTS[prefs.sortBy] ? prefs.sortBy : 'recent';
-  const dir = prefs.sortDir === 'asc' ? 1 : -1;
+function sortedDialogs(sortBy = prefs.sortBy, sortDir = prefs.sortDir){
+  const by = SORTS[sortBy] ? sortBy : 'recent';
+  const dir = sortDir === 'asc' ? 1 : -1;
   const val = d => by === 'date' ? appearedOf(d) : by === 'type' ? (d.domain || '') : by === 'times' ? (prog(d).completions || []).length
-    : by === 'familiar' ? familiarity(d) : String(d.updated || d.created || '');
+    : by === 'familiar' ? familiarity(d) : by === 'added' ? String(d.created || '') : String(d.updated || d.created || '');
   return Object.entries(S.dialogs).map(([id, d]) => Object.assign({id}, d)).sort((a, b) => {
     const x = val(a), y = val(b);
-    if (by === 'type' && (!x !== !y)) return !x ? 1 : -1;                    /* no type: always last */
+    if ((by === 'type' || by === 'date') && (!x !== !y)) return !x ? 1 : -1;   /* no type / no date: always last */
     let c = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'zh');
+    if (!c && (by === 'added' || by === 'date')) c = String(a.created || '').localeCompare(String(b.created || '')) || a.id.localeCompare(b.id);   /* same day: in import order */
     if (c) return c * dir;
     c = String(b.updated || b.created || '').localeCompare(String(a.updated || a.created || ''));   /* same value: most recently studied first */
     return c || String(a.title).localeCompare(String(b.title), 'zh');
@@ -717,18 +734,24 @@ function touch(d){
   d.updated = new Date().toISOString();
   d.psync = new Date(Math.max(Date.now(), prev + 1)).toISOString();
 }
-/* The date a question "appeared": defaults to the day it was imported, can be changed per question. */
+/* The date a question "appeared": defaults to the day it was imported, can be changed per question,
+   or left out altogether (d.appeared = 'none'). */
 function ymd(iso){
   const t = new Date(iso); if (isNaN(t)) return '';
   return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
 }
-function appearedOf(d){ return d.appeared || ymd(d.created) || ymd(d.updated) || ''; }
+function appearedOf(d){ return d.appeared === 'none' ? '' : d.appeared || ymd(d.created) || ymd(d.updated) || ''; }
+/* val: a date, or '' for "no date". The import day is the default and is not stored. */
+function writeAppeared(d, val){
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(val || '')) d.appeared = 'none';
+  else if (val !== (ymd(d.created) || ymd(d.updated))) d.appeared = val;
+  else delete d.appeared;
+}
 /* mark a dialog as changed for progress sync without counting it as "studied today" */
 function bumpSync(d){ d.psync = new Date(Math.max(Date.now(), tms(pstamp(d)) + 1)).toISOString(); }
 function setAppeared(id, val){
   const d = S.dialogs[id]; if (!d) return;
-  const v = /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : '';
-  if (v && v !== (ymd(d.created) || ymd(d.updated))) d.appeared = v; else delete d.appeared;   /* same as default, or cleared: back to the import day */
+  writeAppeared(d, val);
   bumpSync(d);
   persist(id); render();
 }
@@ -867,9 +890,9 @@ function undoStamp(){
 /* Saving an import does not start practice: it shows a short "saved" panel with the next choices. */
 function saveImport(asNew){
   const p = S.parsed; if (!p || !p.segs.length) return;
-  const title = (document.getElementById('imp-title') || {}).value || p.title || '未命名对话';
-  const dateEl = document.getElementById('imp-date');
-  const picked = /^\d{4}-\d{2}-\d{2}$/.test((dateEl && dateEl.value) || S.impDate || '') ? ((dateEl && dateEl.value) || S.impDate) : '';
+  const title = S.impTitle.trim() || p.title || '未命名对话';
+  const picked = S.impDateOn ? S.impDate : '';
+  const tags = [...new Set(S.impTags.concat(parseTags(S.impTagDraft)))];   /* a tag typed but not yet added counts too */
   const existing = !asNew && findExisting(p);
   const now = new Date().toISOString();
   let id;
@@ -880,18 +903,27 @@ function saveImport(asNew){
     Object.assign(d, {title, domain:p.domain, source:p.source, briefing:p.briefing, segs:p.segs});
     if (!keep) resetProgress(d);
     d.cedit = now; d.lock = true;                    /* text replaced here: dialogs.json must not overwrite it */
-    if (picked && picked !== (ymd(d.created) || ymd(d.updated))) d.appeared = picked; else delete d.appeared;
+    writeAppeared(d, picked);
+    if (jstr(tags) !== jstr(tagsOf(d))) writeTags(d, tags);
     touch(d);
   } else {
     id = uid8();
     S.dialogs[id] = {title, domain:p.domain, source:p.source, briefing:p.briefing, segs:p.segs, ratings:{}, pos:0, completions:[], created:now, updated:now, cedit:now};
-    if (picked && picked !== ymd(now)) S.dialogs[id].appeared = picked;
+    writeAppeared(S.dialogs[id], picked);
+    if (tags.length) writeTags(S.dialogs[id], tags);
   }
   clearLibTomb(S.dialogs[id]);
   markLib(); persist(id);
-  S.saved = {id, title, n:p.segs.length, updated:!!existing, date:appearedOf(S.dialogs[id])};
-  S.importText = ''; S.parsed = null; S.impDate = '';
+  S.saved = {id, title, n:p.segs.length, updated:!!existing, date:appearedOf(S.dialogs[id]), tags};
+  S.importText = ''; S.parsed = null; S.impDate = ''; S.impTitle = ''; S.impTags = []; S.impTagDraft = '';
   render(); window.scrollTo(0,0);
+}
+function addImpTag(){
+  const add = parseTags(S.impTagDraft);
+  if (!add.length) return;
+  S.impTags = [...new Set(S.impTags.concat(add))];
+  S.impTagDraft = ''; render();
+  const el = document.getElementById('imp-tag-new'); if (el) el.focus();
 }
 function findExisting(p){
   for (const [id,d] of Object.entries(S.dialogs)){
@@ -936,7 +968,7 @@ function saveEdit(){
   if (jstr(tags) !== jstr(tagsOf(d))) writeTags(d, tags);
   d.title = title; d.domain = e.domain.trim(); d.source = source; d.briefing = e.briefing.trim();
   d.segs = segs.map(s => ({text:s.text, ref:s.ref, lang:HAN.test(s.text) ? 'zh' : 'en'}));
-  if (/^\d{4}-\d{2}-\d{2}$/.test(e.appeared) && e.appeared !== (ymd(d.created) || ymd(d.updated))) d.appeared = e.appeared; else delete d.appeared;
+  writeAppeared(d, e.appeared);
   d.cedit = now; d.lock = true;                         /* edited here: dialogs.json must not overwrite it */
   const newKey = pkey(d);
   if (newKey !== oldKey){                                /* it is a different "identity" now: retire the old one on GitHub / the backup */
@@ -959,7 +991,8 @@ function viewEdit(){
       <span class="hint">开新一轮时可以按标签挑题。</span></div>
     <div class="field"><label for="e-source">Source 链接</label><input type="text" id="e-source" data-ef="source" value="${esc(e.source)}" autocapitalize="off" spellcheck="false">
       <span class="hint">跨设备同步时靠它认出是同一篇，改了的话会被当作一篇新的。</span></div>
-    <div class="field"><label for="e-date">这道题出现的时间</label><input type="date" id="e-date" data-ef="appeared" value="${esc(e.appeared)}"></div>
+    <div class="field"><label for="e-date">这道题出现的时间</label><input type="date" id="e-date" data-ef="appeared" value="${esc(e.appeared)}">
+      <span class="hint">可以留空，表示不记录。</span></div>
     <div class="field"><label for="e-brief">Briefing</label><textarea id="e-brief" data-ef="briefing" style="min-height:90px">${esc(e.briefing)}</textarea></div>
     <div class="field" style="margin-bottom:0"><label>每一段（改题目文字和译文）</label>
       <span class="hint">删掉或增加段落时，其余段落的熟悉度会保留。原文是中文还是英文会自动识别。</span></div>`;
@@ -1329,6 +1362,8 @@ function mergeRounds(lr, rr){
     const ta = tms(a.at), tb = tms(b.at);
     const m = mergeSegMap(a.ratings, a.ratingsAt, ta, b.ratings, b.ratingsAt, tb);
     out[n] = Object.assign(clone(tb > ta ? b : a), {ratings:m.val, ratingsAt:m.at});
+    const since = [a.since, b.since].filter(Boolean).sort()[0];          /* the round began when either side says it first did */
+    if (since) out[n].since = since;
   });
   return out;
 }
@@ -1727,6 +1762,12 @@ function addTag(id){
   S.tagDraft = ''; render();
   const el = document.getElementById('tag-new'); if (el) el.focus();
 }
+function sortBarHTML(selId, kind, sortBy, sortDir, act){
+  const by = SORTS[sortBy] ? sortBy : 'recent';
+  return `<div class="sortbar"><label for="${selId}">排序</label>
+    <select id="${selId}" data-sort="${kind}">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${k === by ? ' selected' : ''}>${v}</option>`).join('')}</select>
+    <button class="btn small ghost" data-act="${act}" aria-label="切换排序方向">${sortDir === 'asc' ? '↑ ' + SORT_DIR_LABEL[by][0] : '↓ ' + SORT_DIR_LABEL[by][1]}</button></div>`;
+}
 /* the library page: every dialog, plus importing, syncing and sorting */
 function viewLibrary(){
   const all = sortedDialogs(), round = curRound();
@@ -1747,10 +1788,7 @@ function viewLibrary(){
   h += `<div class="row" style="justify-content:space-between;margin-top:14px">
       <span class="summary" style="margin:0">${maxRound() > 1 ? `第 ${round} 轮 · ` : ''}共 ${members.length} 篇，累计学完 ${totalDone} 遍</span>
       <span class="row" style="gap:8px">${ghOn() ? `<button class="btn" data-act="gh-pull">↓ 同步到网页</button><button class="btn" data-act="gh-push">↑ 同步到 GitHub${ghIsDirty() ? ' ●' : ''}</button>` : ''}<button class="btn" data-act="import">导入对话</button></span></div>`;
-  const by = SORTS[prefs.sortBy] ? prefs.sortBy : 'recent';
-  h += `<div class="sortbar"><label for="sortby">排序</label>
-    <select id="sortby" data-sort="by">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${k === by ? ' selected' : ''}>${v}</option>`).join('')}</select>
-    <button class="btn small ghost" data-act="sort-dir" aria-label="切换排序方向">${prefs.sortDir === 'asc' ? '↑ ' + SORT_DIR_LABEL[by][0] : '↓ ' + SORT_DIR_LABEL[by][1]}</button></div>`;
+  h += sortBarHTML('sortby', 'by', prefs.sortBy, prefs.sortDir, 'sort-dir');
   h += groupChips('lib-filter', k => S.libKeys.indexOf(k) >= 0);
   if (!list.length) h += '<p class="notice">没有符合条件的题目。</p>';
   h += '<ul class="list" style="margin-top:12px">';
@@ -1825,7 +1863,7 @@ function viewImport(){
   if (S.saved){
     const sv = S.saved;
     return h + `<main class="wrap"><section class="done"><h2 class="ok">✓ ${sv.updated ? '已更新' : '已保存'}</h2>
-      <p>《${esc(sv.title)}》，共 ${sv.n} 段，出现时间 ${esc(sv.date)}。${ghOn() && ghAuto() ? '稍后会自动备份到 GitHub。' : ''}</p>
+      <p>《${esc(sv.title)}》，共 ${sv.n} 段，${sv.date ? '出现时间 ' + esc(sv.date) : '没有记录出现时间'}${sv.tags.length ? '，标签：' + esc(sv.tags.join('、')) : ''}。${ghOn() && ghAuto() ? '稍后会自动备份到 GitHub。' : ''}</p>
       <div class="row"><button class="btn primary" data-act="import-more">继续导入</button>
         <button class="btn" data-act="library">回题库</button>
         <button class="btn ghost" data-act="open" data-id="${esc(sv.id)}">马上练习</button></div></section></main>`;
@@ -1840,10 +1878,14 @@ function viewImport(){
     const missing = p.segs.filter(s => !s.ref).length;
     const ex = findExisting(p);
     h += `<section class="preview">
-      <div class="field" style="margin-top:0"><label for="imp-title">标题</label><input type="text" id="imp-title" value="${esc(p.title)}"></div>
-      <div class="field" style="margin-top:0"><label for="imp-date">这道题出现的时间</label>
-        <input type="date" id="imp-date" value="${esc(S.impDate || ymd(new Date().toISOString()))}">
-        <span class="hint">默认是今天（导入的这一天），可以改成考试或练习那天。</span></div>
+      <div class="field" style="margin-top:0"><label for="imp-title">标题</label><input type="text" id="imp-title" value="${esc(S.impTitle)}"></div>
+      <div class="field" style="margin-top:0"><label class="check"><input type="checkbox" id="imp-date-on"${S.impDateOn ? ' checked' : ''}>记录这道题出现的时间</label>
+        ${S.impDateOn ? `<input type="date" id="imp-date" value="${esc(S.impDate)}" aria-label="这道题出现的时间">
+        <span class="hint">默认是今天（导入的这一天），可以改成考试或练习那天。</span>` : ''}</div>
+      <div class="field" style="margin-top:0"><label for="imp-tag-new">标签</label>
+        <div class="tagedit">
+          ${allTags().length || S.impTags.length ? `<div class="chiprow">${zhSort([...new Set(allTags().concat(S.impTags))]).map(t => `<button class="seg${S.impTags.indexOf(t) >= 0 ? ' on' : ''}" data-act="imp-tag" data-t="${esc(t)}" aria-pressed="${S.impTags.indexOf(t) >= 0}">${esc(t)}</button>`).join('')}</div>` : ''}
+          <div class="row"><input type="text" id="imp-tag-new" value="${esc(S.impTagDraft)}" placeholder="新标签，回车添加"><button class="btn small" data-act="imp-tag-add">添加</button></div></div></div>
       <div>识别到 <b>${p.segs.length}</b> 段${p.briefing ? '，含 Briefing' : ''}${missing ? `，<span class="err">${missing} 段没有找到译文</span>` : ''}</div>
       <ol>${p.segs.map(s => `<li>${esc(s.text)}<br><span class="ref">${esc(s.ref) || '（无译文）'}</span></li>`).join('')}</ol>
     </section>
@@ -2033,14 +2075,14 @@ function shortDate(s){
 function poolHTML(){
   const c = S.cal, q = (c.q || '').trim().toLowerCase();
   const sel = c.sel;
-  const round = curRound();
-  const list = sortedDialogs().filter(d => inRound(d, round) || planOf(d).indexOf(sel) >= 0)
+  const round = curRound(), start = roundStart(round);
+  const list = sortedDialogs(prefs.poolSortBy, prefs.poolSortDir).filter(d => inRound(d, round) || planOf(d).indexOf(sel) >= 0)
     .filter(d => !q || [d.title, d.domain || ''].concat(tagsOf(d), [appearedOf(d), ...planOf(d)].flatMap(x => [x, shortDate(x)])).join(' ').toLowerCase().indexOf(q) >= 0);
   if (!list.length) return `<span class="hint">${q ? '没有匹配的题目。' : '题库是空的。'}</span>`;
   return list.map(d => {
-    const pl = planOf(d), on = pl.indexOf(sel) >= 0, ap = appearedOf(d);
+    const on = planOf(d).indexOf(sel) >= 0, ap = appearedOf(d);
     return `<label class="pick${on ? ' on' : ''}" draggable="true" data-drag="${esc(d.id)}"><input type="checkbox" data-pick="${esc(d.id)}"${on ? ' checked' : ''}>
-      <span class="pn"><b>${esc(d.title)}</b><span class="pd">${ap ? '出现 ' + shortDate(ap) + ' · ' : ''}${pl.length ? '安排 ' + pl.map(shortDate).join('、') : '未安排'}</span></span></label>`;
+      <span class="pn"><b>${esc(d.title)}</b><span class="pd">${ap ? '出现 ' + shortDate(ap) : ''}${inRound(d, round) && !plannedInRound(d, start) ? `<span class="tag unplanned">${round > 1 ? '本轮还没安排' : '还没安排过'}</span>` : ''}</span></span></label>`;
   }).join('');
 }
 function poolBoxHTML(){
@@ -2050,12 +2092,13 @@ function poolBoxHTML(){
   if (c.open){
     h += `<div class="pickdrop" id="pool-drop">
       <input type="search" id="cal-q" placeholder="搜索题目或日期" value="${esc(c.q || '')}" aria-label="搜索题目或日期">
+      ${sortBarHTML('pool-sortby', 'pool', prefs.poolSortBy, prefs.poolSortDir, 'pool-sort-dir')}
       <div class="pool" id="pool-list">${poolHTML()}</div></div>`;
   }
   return h + '</section>';
 }
 function calHintsHTML(unplanned){
-  return `<div class="calhints"><p>可以勾选多篇，勾上就是这一天要学它，取消勾选就移出。电脑上也可以把下拉框里的题目拖到日历上；把日历里的题目拖到另一天：那天还没学过就直接改期，学过了会问你是不是再复习一次。${unplanned ? `还有 ${unplanned} 篇没有安排。` : ''}</p>
+  return `<div class="calhints"><p>可以勾选多篇，勾上就是这一天要学它，取消勾选就移出。电脑上也可以把下拉框里的题目拖到日历上；把日历里的题目拖到另一天：那天还没学过就直接改期，学过了会问你是不是再复习一次。${unplanned ? `${curRound() > 1 ? '本轮' : ''}还有 ${unplanned} 篇没有安排。` : ''}</p>
     <p>在学习页点“本篇学完一遍”，那一天的格子里就会出现 ✓。</p></div>`;
 }
 /* A dialog already studied on a day was dragged to another day: review it again (keep both days)?
@@ -2088,7 +2131,7 @@ function dayPanelHTML(){
         : skipTag || (date < today ? '<span class="late-t">没学完</span>' : '');
       const where = p.pos > 0 ? `学到第 ${Math.min(p.pos + 1, n)} / ${n} 段` : `${n} 段`;
       return `<li class="prow"><div class="pt"><b>${esc(d.title)}</b>${d.domain ? `<span class="tag">${esc(d.domain)}</span>` : ''}
-        <div class="facts"><span>${where}</span><span>学完 ${(p.completions || []).length} 遍</span><span>出现 ${shortDate(appearedOf(d))}</span>${status}</div>${barHTML(d)}</div>
+        <div class="facts"><span>${where}</span><span>学完 ${(p.completions || []).length} 遍</span>${appearedOf(d) ? `<span>出现 ${shortDate(appearedOf(d))}</span>` : ''}${status}</div>${barHTML(d)}</div>
         <div class="row">
           <button class="btn small primary" data-act="plan-open" data-id="${esc(d.id)}">${done ? '再学一遍' : p.pos > 0 ? '继续学习' : '开始学习'}</button>
           ${p.pos > 0 ? `<button class="btn small" data-act="plan-open" data-id="${esc(d.id)}" data-mode="start">从头开始</button>` : ''}
@@ -2123,7 +2166,8 @@ function viewCalendar(){
   const c = S.cal, mode = calMode();
   const byDay = {};
   Object.entries(S.dialogs).forEach(([id, d]) => planOf(d).forEach(x => { (byDay[x] = byDay[x] || []).push(Object.assign({id}, d)); }));
-  const unplanned = Object.values(S.dialogs).filter(d => inRound(d, curRound()) && !planOf(d).length).length;
+  const round = curRound(), start = roundStart(round);
+  const unplanned = Object.values(S.dialogs).filter(d => inRound(d, round) && !plannedInRound(d, start)).length;
   const unit = mode === 'month' ? ['上个月', '下个月'] : mode === 'week' ? ['上一周', '下一周'] : ['前一天', '后一天'];
   let h = mainBar('calendar');
   h += '<main class="wrap">' + noticeHTML();
@@ -2338,10 +2382,16 @@ app.addEventListener('click', e => {
       else {
         S.parsed = p; S.parseErr = '';
         const ex = findExisting(p);                  /* updating: start from the date it already has; new: today */
-        S.impDate = ex ? appearedOf(S.dialogs[ex]) : ymd(new Date().toISOString());
+        /* updating: keep what it already has; new: today (or no date, if that was the last choice) */
+        const old = ex ? S.dialogs[ex] : null;
+        S.impDateOn = old ? !!appearedOf(old) : prefs.impDateOn !== false;
+        S.impDate = (old && appearedOf(old)) || ymd(new Date().toISOString());
+        S.impTitle = p.title; S.impTags = old ? tagsOf(old).slice() : []; S.impTagDraft = '';
       }
       render(); break;
     }
+    case 'imp-tag': { const t = b.dataset.t; S.impTags = S.impTags.indexOf(t) >= 0 ? S.impTags.filter(x => x !== t) : S.impTags.concat(t); render(); break; }
+    case 'imp-tag-add': addImpTag(); break;
     case 'save-import': saveImport(false); break;
     case 'save-new': saveImport(true); break;
     case 'jump': goTo(Number(b.dataset.i)); break;
@@ -2360,6 +2410,7 @@ app.addEventListener('click', e => {
     case 'edit-save': saveEdit(); break;
     case 'edit-add': if (S.edit){ S.edit.segs.push({orig:-1, text:'', ref:''}); render(); const ts = app.querySelectorAll('textarea[data-f="text"]'); if (ts.length) ts[ts.length - 1].focus(); } break;
     case 'edit-del': if (S.edit){ if (S.edit.segs.length <= 1){ S.edit.err = '至少要保留一段。'; } else { S.edit.segs.splice(Number(b.dataset.i), 1); S.edit.err = ''; } render(); } break;
+    case 'pool-sort-dir': prefs.poolSortDir = prefs.poolSortDir === 'asc' ? 'desc' : 'asc'; savePrefs(); render(); { const el = document.getElementById('pool-list'); if (el) el.scrollTop = 0; } break;
     case 'sort-dir': prefs.sortDir = prefs.sortDir === 'asc' ? 'desc' : 'asc'; savePrefs(); render(); break;
     case 'clear-draft': clearDraft(true); break;
     case 'say-word': { const w = b.dataset.w || ''; if (w) speak(w, HAN.test(w) ? 'zh' : 'en'); break; }
@@ -2480,7 +2531,9 @@ app.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.view === 'calendar' && S.cal && S.cal.open && !S.cal.ask){ S.cal.open = false; render(); const b = app.querySelector('.pickbtn'); if (b) b.focus(); }
 });
 app.addEventListener('keydown', e => {
-  if (e.target.id === 'tag-new' && e.key === 'Enter' && !e.isComposing){ e.preventDefault(); addTag(e.target.dataset.id); }   /* not while an input method is composing */
+  if (e.key !== 'Enter' || e.isComposing) return;                      /* not while an input method is composing */
+  if (e.target.id === 'tag-new'){ e.preventDefault(); addTag(e.target.dataset.id); }
+  if (e.target.id === 'imp-tag-new'){ e.preventDefault(); addImpTag(); }
 });
 /* the day cells are focusable: Enter / Space picks the day */
 app.addEventListener('keydown', e => {
@@ -2492,6 +2545,8 @@ app.addEventListener('input', e => {
   if (t.id === 'cal-q' && S.cal){ S.cal.q = t.value; const pl = document.getElementById('pool-list'); if (pl) pl.innerHTML = poolHTML(); }   /* only the list, so the box keeps focus */
   if (t.id === 'imp-text') S.importText = t.value;
   if (t.id === 'imp-date') S.impDate = t.value;
+  if (t.id === 'imp-title') S.impTitle = t.value;
+  if (t.id === 'imp-tag-new') S.impTagDraft = t.value;
   if (S.view === 'edit' && S.edit) editInput(t);
   if (t.id === 'tag-new') S.tagDraft = t.value;
   if (t.id === 'gh-repo') S.ghRepo = t.value;
@@ -2515,9 +2570,15 @@ app.addEventListener('change', e => {
     const again = app.querySelector(`[data-rpick="${CSS.escape(id)}"]`); if (again) again.focus({preventScroll:true});
     return;
   }
+  if (t.id === 'imp-date-on'){ S.impDateOn = prefs.impDateOn = t.checked; savePrefs(); render(); const el = document.getElementById('imp-date-on'); if (el) el.focus(); return; }
   if (t.id === 'backup-file'){ importBackup(t.files && t.files[0]); t.value = ''; return; }
   if (t.id === 'gh-auto'){ setGhAuto(t.checked); return; }
   if (t.dataset && t.dataset.appeared){ setAppeared(t.dataset.appeared, t.value); return; }
+  if (t.dataset && t.dataset.sort === 'pool'){
+    prefs.poolSortBy = SORTS[t.value] ? t.value : 'recent'; prefs.poolSortDir = SORT_DEFAULT_DIR[prefs.poolSortBy]; savePrefs(); render();
+    const el = document.getElementById('pool-list'); if (el) el.scrollTop = 0;
+    return;
+  }
   if (t.dataset && t.dataset.sort){ prefs.sortBy = SORTS[t.value] ? t.value : 'recent'; prefs.sortDir = SORT_DEFAULT_DIR[prefs.sortBy]; savePrefs(); render(); return; }
   const k = t.dataset && t.dataset.pref; if (!k) return;
   if (t.type === 'checkbox') prefs[k] = t.checked;
