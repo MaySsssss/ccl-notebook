@@ -113,6 +113,8 @@ textarea{min-height:240px;resize:vertical;line-height:1.5}
 .dot.l1{background:var(--r1)}.dot.l2{background:var(--r2)}.dot.l3{background:var(--r3)}.dot.l4{background:var(--r4)}
 .dot.l0{color:var(--ink)}
 .dot.cur{outline:2px solid var(--ink);outline-offset:2px}
+.dot.noted{position:relative}
+.dot.noted::after{content:"";position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;background:var(--accent);border:1px solid var(--paper)}
 .dot.dim{opacity:.25}
 .modes{display:flex;gap:6px;margin:8px 0 14px}
 .seg{border:1px solid var(--rule);background:transparent;border-radius:999px;padding:6px 14px;min-height:36px;font-size:.9rem}
@@ -322,6 +324,10 @@ input[type=range]{width:100%}
 .past{display:grid;grid-template-columns:auto minmax(40px,1fr) auto;gap:8px;align-items:center;color:var(--muted);font-size:.8rem;font-weight:400}
 .past .bar{height:5px;opacity:.75}
 .past-seg{margin:10px 0 0;color:var(--muted)}
+.memo{display:grid;gap:6px;margin-top:16px}
+.memo label{font-weight:700;font-size:.92rem}
+.memo label span{font-weight:400;color:var(--muted);margin-left:8px;font-size:.85rem}
+.memo textarea{min-height:88px;font-size:1rem;line-height:1.6}
 .tagedit{display:grid;gap:8px;border-top:1px dashed var(--rule);padding-top:8px}
 .tagedit .chiprow{margin-top:0}
 .chiprow select.addfilter{width:auto;padding:4px 10px;min-height:34px;border-radius:9px;border-style:dashed;font-size:.9rem}
@@ -683,6 +689,38 @@ function setTags(id, tags){
   const d = S.dialogs[id]; if (!d) return;
   writeTags(d, tags); bumpSync(d); persist(id);
 }
+/* ---------- study notes, one per segment, shared by every round ----------
+   d.memos[i] is the note of segment i, d.memosAt[i] when it was last changed (so sync can merge note by note).
+   (Not d.notes: that name held typed practice text in old versions and is cleared on load and sync.) */
+function memoOf(d, i){ return (d.memos && d.memos[i]) || ''; }
+function memoCount(d){ return d.segs.filter((x, i) => memoOf(d, i).trim()).length; }
+function setMemo(id, i, text){
+  const d = S.dialogs[id]; if (!d || !d.segs[i] || memoOf(d, i) === text) return;
+  d.memos = d.memos || {}; d.memosAt = d.memosAt || {};
+  if (text) d.memos[i] = text; else delete d.memos[i];
+  d.memosAt[i] = new Date(Math.max(Date.now(), tms(d.memosAt[i]) + 1)).toISOString();
+  bumpSync(d); persist(id);
+}
+function memoHTML(id, d, i){
+  return `<div class="memo"><label for="memo-box">第 ${i + 1} 段的笔记<span>各轮共用，自动保存</span></label>
+    <textarea id="memo-box" data-memo="${esc(id)}" data-mi="${i}" rows="3" placeholder="记下这句里易错的词、好用的说法、要注意的地方…">\n${esc(memoOf(d, i))}</textarea></div>`;
+}
+/* The text was replaced from outside: each note follows its sentence. A note whose sentence is gone is kept at the
+   same place (or the last one), never thrown away. */
+function moveMemos(d, oldSegs){
+  const old = d.memos, oldAt = d.memosAt || {};
+  if (!old) return;
+  const memos = {}, at = {};
+  Object.keys(old).forEach(k => {
+    const i = Number(k), text = oldSegs[i] && oldSegs[i].text;
+    let j = d.segs[i] && d.segs[i].text === text ? i : d.segs.findIndex(x => x.text === text);
+    if (j < 0) j = Math.min(i, d.segs.length - 1);
+    memos[j] = memos[j] ? memos[j] + '\n' + old[k] : old[k];
+    if (oldAt[k]) at[j] = oldAt[k];
+  });
+  d.memos = memos; d.memosAt = at;
+}
+
 /* filter keys are "type:Medical" or "tag:难" */
 function hasKey(d, k){ return k.indexOf('type:') === 0 ? d.domain === k.slice(5) : tagsOf(d).indexOf(k.slice(4)) >= 0; }
 function chipRow(label, prefix, names, act, isOn, tail){
@@ -904,8 +942,9 @@ function saveImport(asNew){
   if (existing){
     id = existing;
     const d = S.dialogs[id];
-    const keep = d.segs.length === p.segs.length;
+    const keep = d.segs.length === p.segs.length, oldSegs = d.segs;
     Object.assign(d, {title, domain:p.domain, source:p.source, briefing:p.briefing, segs:p.segs});
+    moveMemos(d, oldSegs);
     if (!keep) resetProgress(d);
     d.cedit = now; d.lock = true;                    /* text replaced here: dialogs.json must not overwrite it */
     writeAppeared(d, picked);
@@ -968,6 +1007,12 @@ function saveEdit(){
     Object.assign(p, {ratings, ratingsAt, pos:Math.min(pos, segs.length - 1)});
   };
   remap(d);
+  if (d.memos || d.memosAt){
+    const before = d.memos || {}, memos = {}, memosAt = Object.assign({}, d.memosAt);
+    segs.forEach((s, i) => { if (s.orig >= 0 && before[s.orig]) memos[i] = before[s.orig]; });
+    for (let i = 0; i < Math.max(d.segs.length, segs.length); i++) if ((before[i] || '') !== (memos[i] || '')) memosAt[i] = now;
+    d.memos = memos; d.memosAt = memosAt;
+  }
   Object.keys(d.rounds || {}).forEach(n => { const on = d.rounds[n].on; const p = editProg(d, Number(n)); p.on = on; remap(p); });
   const tags = parseTags(e.tags);
   if (jstr(tags) !== jstr(tagsOf(d))) writeTags(d, tags);
@@ -1145,8 +1190,9 @@ function contentKey(d){
 /* text of a dialog replaced from outside (dialogs.json or the GitHub backup). Returns true when the segment count changed,
    because then the old ratings no longer line up and are reset. */
 function applyContent(d, c){
-  const keep = d.segs.length === c.segs.length;
+  const keep = d.segs.length === c.segs.length, oldSegs = d.segs;
   Object.assign(d, {title:c.title, domain:c.domain, source:c.source, briefing:c.briefing, segs:c.segs});
+  moveMemos(d, oldSegs);
   if (!keep) resetProgress(d);
   return !keep;
 }
@@ -1284,7 +1330,7 @@ function pkey(d){ return d.source ? 'src:' + d.source : 'title:' + d.title; }
 function progEntry(d){
   return {title:d.title, segs:d.segs.length, ratings:d.ratings || {}, ratingsAt:d.ratingsAt || {}, pos:d.pos || 0,
     completions:d.completions || [], appeared:d.appeared || '', plan:planOf(d), skip:skipOf(d), order:d.order || null, studied:studiedOf(d),
-    rounds:d.rounds || {}, tags:tagsOf(d), tagsAt:d.tagsAt || '',
+    rounds:d.rounds || {}, tags:tagsOf(d), tagsAt:d.tagsAt || '', memos:d.memos || {}, memosAt:d.memosAt || {},
     updated:d.updated, psync:pstamp(d)};
 }
 function segFields(o){ return {ratings:o.ratings || {}, ratingsAt:o.ratingsAt || {}}; }
@@ -1405,14 +1451,16 @@ function mergeProgress(rd, mode){
     if (doPush && jstr(studiedOf(next[key])) !== jstr(st)){ next[key] = Object.assign({}, next[key], {studied:st}); changed = true; }
     const rounds = mergeRounds(d.rounds, r.rounds);
     const tg = tms(r.tagsAt) > tms(d.tagsAt) ? {tags:tagsOf(r), tagsAt:r.tagsAt} : {tags:tagsOf(d), tagsAt:d.tagsAt || ''};
-    if (doPush && jstr([next[key].rounds || {}, tagsOf(next[key]), next[key].tagsAt || '']) !== jstr([rounds, tg.tags, tg.tagsAt])){
-      next[key] = Object.assign({}, next[key], {rounds}, tg); changed = true;
+    const nm = mergeSegMap(d.memos, d.memosAt, 0, r.memos, r.memosAt, 0);       /* notes: the later edit of each one wins */
+    if (doPush && jstr([next[key].rounds || {}, tagsOf(next[key]), next[key].tagsAt || '', next[key].memos || {}, next[key].memosAt || {}]) !== jstr([rounds, tg.tags, tg.tagsAt, nm.val, nm.at])){
+      next[key] = Object.assign({}, next[key], {rounds, memos:nm.val, memosAt:nm.at}, tg); changed = true;
     }
     /* "同步到 GitHub" never overwrites a newer copy on GitHub; it only counts them so the page can say so */
     if (!doPull && remoteNewer && jstr([Number(r.pos) || 0, r.completions || [], r.appeared || '', r.plan || [], r.skip || [], r.order || null]) !== jstr([d.pos || 0, d.completions || [], d.appeared || '', planOf(d), skipOf(d), d.order || null])) skippedNewer++;
     if (!canApply) continue;                          /* never change the screen under the user */
     if (jstr(studiedOf(d)) !== jstr(st)){ d.studied = st; persist(id); }
     if (jstr(d.rounds || {}) !== jstr(rounds)){ d.rounds = clone(rounds); persist(id); applied++; }
+    if (jstr([d.memos || {}, d.memosAt || {}]) !== jstr([nm.val, nm.at])){ d.memos = clone(nm.val); d.memosAt = clone(nm.at); persist(id); applied++; }
     if ((d.tagsAt || '') !== tg.tagsAt){ d.tags = tg.tags.slice(); d.tagsAt = tg.tagsAt; persist(id); applied++; }
     const segChanged = jstr(segFields(d)) !== jstr(seg);
     if (!remoteNewer && !segChanged) continue;
@@ -1804,7 +1852,7 @@ function viewLibrary(){
     h += `<li class="item">
       <button class="open" data-act="open" data-id="${esc(d.id)}">
         <span class="name">${esc(d.title)}${d.domain ? `<span class="tag">${esc(d.domain)}</span>` : ''}${userTagsHTML(d)}</span>
-        <span class="facts">${member ? `<span>学完 ${done} 遍</span><span>${d.segs.length} 段</span><span>熟练 ${c[4]}，不熟 ${c[1]+c[2]}</span>` : `<span>不在第 ${round} 轮</span><span>${d.segs.length} 段</span>`}${d.updated ? `<span>${fmtDate(d.updated)}学过</span>` : ''}</span>
+        <span class="facts">${member ? `<span>学完 ${done} 遍</span><span>${d.segs.length} 段</span><span>熟练 ${c[4]}，不熟 ${c[1]+c[2]}</span>${memoCount(d) ? `<span>${memoCount(d)} 条笔记</span>` : ''}` : `<span>不在第 ${round} 轮</span><span>${d.segs.length} 段</span>`}${d.updated ? `<span>${fmtDate(d.updated)}学过</span>` : ''}</span>
         ${member ? barHTML(d) : ''}
         ${pastHTML(d, round)}
       </button>
@@ -1915,7 +1963,8 @@ function viewStudy(){
   h += '<div class="strip" role="navigation" aria-label="段落">' + d.segs.map((s,i) => {
     const l = (prog(d).ratings || {})[i] || 0;
     const dim = S.filter === 'weak' && list.indexOf(i) < 0;
-    return `<button class="dot l${l}${i === S.idx && !S.finish ? ' cur' : ''}${dim ? ' dim' : ''}" data-act="jump" data-i="${i}" aria-label="第 ${i+1} 段">${i+1}</button>`;
+    const noted = memoOf(d, i).trim();
+    return `<button class="dot l${l}${i === S.idx && !S.finish ? ' cur' : ''}${dim ? ' dim' : ''}${noted ? ' noted' : ''}" data-act="jump" data-i="${i}" aria-label="第 ${i+1} 段${noted ? '，有笔记' : ''}">${i+1}</button>`;
   }).join('') + '</div>';
   if (reader.on) return h + readerHTML(d, list) + '<div class="spacer"></div></main>' + readerFoot();
   h += `<div class="modes" role="group" aria-label="练习范围">
@@ -1952,6 +2001,7 @@ function viewStudy(){
       : `<button class="btn ghost" data-act="hide-ans">遮住答案再试一次 <span class="kb">J</span></button>`}
       ${synth && s.ref && S.hint > 0 ? `<button class="btn small ghost" data-act="toggle-tap" aria-pressed="${prefs.tapWord !== false}" style="flex:none;min-width:0">点词发音：${prefs.tapWord !== false ? '开' : '关'}</button>` : ''}</div>
   </article>`;
+  h += memoHTML(S.cur, d, S.idx);
   const cur = (prog(d).ratings || {})[S.idx] || 0;
   h += `<section class="rate"><div class="q">这一段你现在的熟悉度？${prefs.autoNext ? '选完自动进入下一段。' : ''}</div>
     <div class="rgrid">${LEVELS.map(x => `<button class="rbtn${cur===x.l?' on':''}" data-act="rate" data-l="${x.l}" aria-pressed="${cur===x.l}"><i style="background:var(--r${x.l})"></i>${x.name}<span class="kb">${x.l}</span></button>`).join('')}</div>${segHistoryHTML(d, S.idx, curRound())}</section>
@@ -2277,6 +2327,7 @@ function render(){
   const keep = ae && ae.id === 'note' && S.view === 'study';    /* keep typing after a shortcut redraws the page */
   const keepCell = ae && ae.classList && ae.classList.contains('cell') && ae.dataset.date;
   const keepQ = ae && ae.id === 'cal-q' && S.view === 'calendar' ? [ae.selectionStart, ae.selectionEnd] : null;
+  const keepMemo = ae && ae.id === 'memo-box' ? [ae.dataset.memo + ':' + ae.dataset.mi, ae.selectionStart, ae.selectionEnd] : null;
   const keepTag = ae && ae.id === 'tag-new';
   const pool = document.getElementById('pool-list'), poolTop = pool ? pool.scrollTop : 0;   /* ticking a box must not jump the list */
   app.innerHTML = html;
@@ -2293,6 +2344,7 @@ function render(){
   if (poolTop){ const el = document.getElementById('pool-list'); if (el) el.scrollTop = poolTop; }
   if (keep) focusNote();
   if (keepTag){ const el = document.getElementById('tag-new'); if (el) el.focus(); }
+  if (keepMemo){ const el = document.getElementById('memo-box'); if (el && el.dataset.memo + ':' + el.dataset.mi === keepMemo[0]){ el.focus(); el.setSelectionRange(keepMemo[1], keepMemo[2]); } }
   if (keepQ){ const q = document.getElementById('cal-q'); if (q){ q.focus(); try { q.setSelectionRange(keepQ[0], keepQ[1]); } catch(e){} } }
   if (keepCell){ const el = app.querySelector(`.cell[data-date="${keepCell}"]`); if (el) el.focus(); }
 }
@@ -2585,6 +2637,7 @@ app.addEventListener('input', e => {
   if (t.id === 'imp-tag-new') S.impTagDraft = t.value;
   if (S.view === 'edit' && S.edit) editInput(t);
   if (t.id === 'tag-new') S.tagDraft = t.value;
+  if (t.dataset && t.dataset.memo) setMemo(t.dataset.memo, Number(t.dataset.mi), t.value);
   if (t.id === 'gh-repo') S.ghRepo = t.value;
   if (t.id === 'gh-token') S.ghToken = t.value;
   if (t.id === 'note') S.draft = t.value;           /* memory only: never saved, never synced */
@@ -2638,6 +2691,7 @@ app.addEventListener('change', e => {
    type letters, so there they need Alt held (matched by physical key, so it also works with an IME or on a Mac). */
 document.addEventListener('keydown', e => {
   if (S.view !== 'study' || e.metaKey || e.ctrlKey) return;
+  if (e.target.id === 'memo-box'){ if (e.key === 'Escape') e.target.blur(); return; }   /* notes take every key, Alt included */
   const tag = (e.target.tagName || '').toLowerCase();
   const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
   if (typing && !e.altKey){ if (e.key === 'Escape' && tag === 'textarea') e.target.blur(); return; }
