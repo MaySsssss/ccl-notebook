@@ -45,7 +45,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
 
 /* top bar */
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
@@ -248,8 +248,6 @@ input[type=range]{width:100%}
 .prow .facts{color:var(--muted);font-size:.9rem;display:flex;gap:14px;flex-wrap:wrap}
 .late-t{color:var(--margin)}
 .skip-t{color:var(--muted);font-style:italic}
-.pickbtn{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:8px;padding:8px 14px;border:1px solid var(--rule);border-radius:12px;background:var(--sheet);text-align:left;font-weight:700}
-.pickbtn:hover{border-color:var(--muted)}
 .pickdrop{margin-top:6px;border:1px solid var(--rule);border-radius:12px;padding:8px}
 .pool{display:grid;gap:2px;max-height:320px;overflow:auto;margin-top:6px}
 .pick{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;cursor:pointer}
@@ -359,6 +357,12 @@ input[type=range]{width:100%}
 @media (prefers-reduced-motion:no-preference){
   .card{animation:none}
 }
+@media (min-width:1000px){
+  .wrap.cal-expanded{max-width:1600px}
+  .cal-expanded .cal-layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);column-gap:20px;align-items:start}
+  .cal-expanded .poolbox{grid-column:2;grid-row:1 / span 2;margin-top:0}
+  .cal-expanded .cal-details{grid-column:1}
+}
 </style>
 </head>
 <body>
@@ -386,7 +390,7 @@ const S = {
   mode:'loading', dialogs:{}, meta:{}, view:'home',
   cur:null, idx:0, hint:0, filter:'all', showSrc:!prefs.hideSource, finish:false, plays:0,
   importText:'', parsed:null, parseErr:'', confirmDel:null, notice:'', syncErr:'', slow:false, stamped:false,
-  remoteMsg:'', syncNote:'', fileErr:'', readMsg:'', ghMsg:'', ghErr:'', ghRepo:'', ghToken:'', draft:'', skipOpen:false,
+  remoteMsg:'', syncNote:'', fileErr:'', readMsg:'', ghMsg:'', ghErr:'', ghRepo:'', ghToken:'', draft:'', skipOpen:false, allPlansOpen:false,
   sround:0, pick:null, libAll:false, libKeys:[], tagEdit:null, tagDraft:'', memoOpen:false, wordsOpen:false, wq:'', wa:'', wordEdit:null, weq:'', wea:'', wordDel:null, wLevels:[], wKeys:[], review:null, impTitle:'', impDateOn:true, impTags:[], impTagDraft:''
 };
 
@@ -976,10 +980,16 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 function ymdOf(dt){ return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0'); }
 function todayStr(){ return ymdOf(new Date()); }
 function dateFromStr(s){ const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+function nextPlanDate(date){
+  const dt = dateFromStr(date);
+  dt.setDate(dt.getDate() + 1);
+  return ymdOf(dt);
+}
 function planOf(d){ return Array.isArray(d.plan) ? d.plan.filter(x => DATE_RE.test(x)) : []; }
+function comparePlanRows(a, b, date){ return (orderOn(a, date) - orderOn(b, date)) || String(a.title).localeCompare(String(b.title), 'zh'); }
 function plannedOn(date){
   return Object.entries(S.dialogs).filter(([id, d]) => planOf(d).indexOf(date) >= 0)
-    .map(([id, d]) => Object.assign({id}, d)).sort((a, b) => (orderOn(a, date) - orderOn(b, date)) || String(a.title).localeCompare(String(b.title), 'zh'));
+    .map(([id, d]) => Object.assign({id}, d)).sort((a, b) => comparePlanRows(a, b, date));
 }
 /* d.order = {day, n}: the place the user dragged it to on that day; dialogs not placed yet go after the placed ones */
 function orderOn(d, date){ return d.order && d.order.day === date && d.order.n > 0 ? d.order.n : 1e9; }
@@ -1959,6 +1969,7 @@ function viewHome(){
   h += todayCardHTML() || `<section class="empty"><h2>今天还没有安排</h2>
     <p>到题库里点题目上的按钮把它加入今天，或者在日历里安排。</p>
     <div class="row"><button class="btn primary" data-act="library">去题库挑题</button><button class="btn" data-act="calendar">打开日历</button></div></section>`;
+  h += allPlansHTML();
   if (last){
     const n = last.segs.length, p = Math.min((prog(last).pos||0)+1, n);
     h += `<section class="resume"><div class="lbl">上次学到</div>
@@ -2339,17 +2350,15 @@ function poolFiltersHTML(){
   return rows + (rest.length ? `<div class="chiprow"><select id="pool-add-filter" class="addfilter" aria-label="添加筛选"><option value="">＋ 添加筛选</option>${rest.map(f => `<option value="${f}">${POOL_FILTERS[f]}</option>`).join('')}</select></div>` : '');
 }
 function poolBoxHTML(){
-  const c = S.cal, n = plannedOn(c.sel).length;
-  let h = `<section class="poolbox" data-drop="pool"><b>题库</b>
-    <button class="pickbtn" data-act="pool-toggle" aria-expanded="${!!c.open}" aria-controls="pool-drop"><span>给 ${dayTitle(c.sel)} 选题 · 已选 ${n} 篇</span><span aria-hidden="true">${c.open ? '▴' : '▾'}</span></button>`;
-  if (c.open){
-    h += `<div class="pickdrop" id="pool-drop">
+  const c = S.cal;
+  if (!c.open) return '';
+  return `<section class="poolbox" id="calendar-pool" data-drop="pool"><b>题库</b>
+    <p class="hint">给 ${dayTitle(c.sel)} 选题 · 已选 ${plannedOn(c.sel).length} 篇</p>
+    <div class="pickdrop">
       <input type="search" id="cal-q" placeholder="搜索题目或日期" value="${esc(c.q || '')}" aria-label="搜索题目或日期">
       ${sortBarHTML('pool-sortby', 'pool', prefs.poolSortBy, prefs.poolSortDir, 'pool-sort-dir')}
       ${poolFiltersHTML()}
-      <div class="pool" id="pool-list">${poolHTML()}</div></div>`;
-  }
-  return h + '</section>';
+      <div class="pool" id="pool-list">${poolHTML()}</div></div></section>`;
 }
 function calHintsHTML(unplanned){
   return `<div class="calhints"><p>可以勾选多篇，勾上就是这一天要学它，取消勾选就移出。电脑上也可以把下拉框里的题目拖到日历上；把日历里的题目拖到另一天：那天还没学过就直接改期，学过了会问你是不是再复习一次。${unplanned ? `${curRound() > 1 ? '本轮' : ''}还有 ${unplanned} 篇没有安排。` : ''}</p>
@@ -2424,9 +2433,9 @@ function viewCalendar(){
   const unplanned = Object.values(S.dialogs).filter(d => inRound(d, round) && !plannedInRound(d, start)).length;
   const unit = mode === 'month' ? ['上个月', '下个月'] : mode === 'week' ? ['上一周', '下一周'] : ['前一天', '后一天'];
   let h = mainBar('calendar');
-  h += '<main class="wrap">' + noticeHTML();
+  h += `<main class="wrap${c.open ? ' cal-expanded' : ''}">` + noticeHTML() + '<div class="cal-layout"><div>';
   h += `<div class="modes calmodes" role="group" aria-label="日历显示范围">${Object.entries(CAL_MODES).map(([k, v]) =>
-    `<button class="seg${k === mode ? ' on' : ''}" data-act="cal-mode" data-m="${k}" aria-pressed="${k === mode}">${v}</button>`).join('')}<button class="btn small caltoday" data-act="cal-today">今天</button></div>`;
+    `<button class="seg${k === mode ? ' on' : ''}" data-act="cal-mode" data-m="${k}" aria-pressed="${k === mode}">${v}</button>`).join('')}<button class="btn small caltoday" data-act="cal-today">今天</button><button class="btn small" data-act="pool-toggle" aria-expanded="${!!c.open}" aria-controls="calendar-pool">${c.open ? '收起题库' : '打开题库'}</button></div>`;
   h += `<div class="calnav"><button class="btn small" data-act="cal-prev" aria-label="${unit[0]}">‹</button>
     <b>${calLabel(mode)}</b><button class="btn small" data-act="cal-next" aria-label="${unit[1]}">›</button></div>`;
   if (mode !== 'day'){
@@ -2441,11 +2450,10 @@ function viewCalendar(){
       for (let i = 0; i < 7; i++) dates.push(new Date(a.getFullYear(), a.getMonth(), a.getDate() + i));
     }
     h += `<div class="calgrid ${mode}" role="grid">` + ['一','二','三','四','五','六','日'].map(w => `<div class="calhead">${w}</div>`).join('')
-      + dates.map(dt => { const date = ymdOf(dt); return cellHTML(dt, date, (byDay[date] || []).sort((a, b) => String(a.title).localeCompare(String(b.title), 'zh')), mode); }).join('') + '</div>';
+      + dates.map(dt => { const date = ymdOf(dt); return cellHTML(dt, date, (byDay[date] || []).sort((a, b) => comparePlanRows(a, b, date)), mode); }).join('') + '</div>';
   }
-  h += poolBoxHTML();
-  h += dayPanelHTML();
-  h += calHintsHTML(unplanned) + dragAskHTML();
+  h += '</div>' + poolBoxHTML() + '<div class="cal-details">' + dayPanelHTML();
+  h += calHintsHTML(unplanned) + '</div></div>' + dragAskHTML();
   return h + '<div style="height:40px"></div></main>';
 }
 
@@ -2464,12 +2472,49 @@ function todayRowHTML(d, kind, today, sortable){
   const facts = `<span>${where}</span><span>学完 ${(p.completions || []).length} 遍</span>${appearedOf(d) ? `<span>出现 ${shortDate(appearedOf(d))}</span>` : ''}${isDone ? '<span class="ok">✓ 今天学完了</span>' : ''}`;
   const open = (label, primary, extra) => `<button class="btn small${primary ? ' on' : ''}" data-act="plan-open" data-id="${id}" data-back="home"${extra || ''}>${label}</button>`;
   const skip = `<button class="btn small ghost" data-act="plan-skip" data-id="${id}" title="今天先不学，之后随时可以放回来">今天不学了</button>`;
+  const tomorrow = nextPlanDate(today);
+  const scheduled = planOf(d).includes(tomorrow) && !skippedOn(d, tomorrow);
+  const review = `<button class="btn small" data-act="review-tomorrow" data-id="${id}" data-date="${today}"${scheduled ? ' disabled' : ''}>${scheduled ? '已安排明日复习' : '明日复习'}</button>`;
   const btns = kind === 'todo' ? open(p.pos > 0 ? '继续' : '开始', true) + skip
-    : kind === 'done' ? open('再学一遍', false) + skip
+    : kind === 'done' ? open('再学一遍', false) + review + skip
     : open(isDone ? '再学一遍' : p.pos > 0 ? '继续学' : '开始学', true, ' data-unskip="1"')
       + `<button class="btn small ghost" data-act="plan-unskip" data-id="${id}">放回今天</button>`;
   const grip = sortable ? `<button class="grip" data-grip="${id}" title="拖动调整学习顺序" aria-label="调整「${esc(d.title)}」的顺序：拖动，或按上下方向键">⠿</button>` : '';
   return `<li class="prow${sortable ? ' sortable' : ''}"${sortable ? ` data-sort="${id}"` : ''}>${grip}<div class="pt"><b>${esc(d.title)}</b><div class="facts">${facts}</div>${barHTML(d)}</div><div class="acts">${btns}</div></li>`;
+}
+function todayPending(today){
+  return plannedOn(today).filter(d => !doneOn(d, today) && !skippedOn(d, today));
+}
+function allPlansHTML(){
+  let h = `<section class="daypanel"><button class="btn small" data-act="all-plans" aria-expanded="${S.allPlansOpen}">${S.allPlansOpen ? '收起所有计划' : '查看所有计划'}</button>`;
+  if (!S.allPlansOpen) return h + '</section>';
+  const today = todayStr(), days = new Map();
+  for (const [id, d] of Object.entries(S.dialogs)){
+    for (const date of planOf(d)){
+      if (date < today) continue;
+      if (!days.has(date)) days.set(date, []);
+      days.get(date).push({...d, id});
+    }
+  }
+  const pending = todayPending(today).map(d => d.id);
+  if (!days.size) h += '<p>今天和之后还没有安排。</p>';
+  for (const date of [...days.keys()].sort()){
+    h += `<h3>${date === today ? '今天 · ' : ''}${date}</h3><ul class="plist">`;
+    const rows = days.get(date).sort((a,b) => comparePlanRows(a, b, date));
+    for (const d of rows){
+      const id = esc(d.id), pos = date === today ? pending.indexOf(d.id) : -1;
+      const status = skippedOn(d,date) ? ' · 当天不学' : doneOn(d,date) ? ' · 已完成' : '';
+      h += `<li class="prow"><b>${esc(d.title)}${status}</b><div class="row">`;
+      if (pos >= 0 && pending.length > 1){
+        for (const [step,label] of [[-1,'上移'],[1,'下移']]){
+          h += `<button class="btn small" data-act="plan-shift" data-id="${id}" data-step="${step}" ${pending[pos+step] === undefined ? 'disabled' : ''}>${label}</button>`;
+        }
+      }
+      h += `<label>改期 <input type="date" data-reschedule="${id}" data-from="${date}" min="${today}" value="${date}"></label></div></li>`;
+    }
+    h += '</ul>';
+  }
+  return h + '</section>';
 }
 function todayCardHTML(){
   const today = todayStr(), items = plannedOn(today);
@@ -2641,7 +2686,26 @@ app.addEventListener('click', e => {
     case 'pool-toggle': S.cal.open = !S.cal.open; S.cal.q = ''; render(); break;
     case 'ask-review': answerDragAsk('review'); break;
     case 'ask-move': answerDragAsk('move'); break;
+    case 'all-plans': S.allPlansOpen = !S.allPlansOpen; render(); break;
+    case 'plan-shift': {
+      const date = todayStr(), ids = todayPending(date).map(d => d.id);
+      const pos = ids.indexOf(b.dataset.id), next = pos + Number(b.dataset.step);
+      if (pos >= 0 && ids[next] !== undefined){
+        [ids[pos], ids[next]] = [ids[next], ids[pos]];
+        reorderDay(date, ids);
+      }
+      render(); break;
+    }
     case 'plan-del': planRemove(b.dataset.id, b.dataset.date); render(); break;
+    case 'review-tomorrow': {
+      const id = b.dataset.id, today = todayStr(), d = S.dialogs[id];
+      if (today === b.dataset.date && d && doneOn(d, today)){
+        const tomorrow = nextPlanDate(today);
+        if (!planOf(d).includes(tomorrow)) planAdd(id, tomorrow);
+        else if (skippedOn(d, tomorrow)) setSkip(id, tomorrow, false);
+      }
+      render(); break;
+    }
     case 'plan-skip': setSkip(b.dataset.id, todayStr(), true); render(); break;
     case 'done-toggle': prefs.doneOpen = !prefs.doneOpen; savePrefs(); render(); break;
     case 'skip-toggle': S.skipOpen = !S.skipOpen; render(); break;
@@ -2775,7 +2839,7 @@ app.addEventListener('drop', e => {
     else if (from !== to){
       const d = S.dialogs[id];
       if (d && studiedOn(d, from)) S.cal.ask = {id, from, to};
-      else { planMove(id, from, to); S.cal.sel = to; }
+      else if (d && confirm(`将「${d.title}」从 ${from} 改到 ${to}？`)){ planMove(id, from, to); S.cal.sel = to; }
     }
   }
   render();
@@ -2829,7 +2893,7 @@ app.addEventListener('keydown', e => {
   const next = app.querySelector(`[data-grip="${CSS.escape(g.dataset.grip)}"]`); if (next) next.focus();
 });
 app.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && S.view === 'calendar' && S.cal && S.cal.open && !S.cal.ask){ S.cal.open = false; render(); const b = app.querySelector('.pickbtn'); if (b) b.focus(); }
+  if (e.key === 'Escape' && S.view === 'calendar' && S.cal && S.cal.open && !S.cal.ask){ S.cal.open = false; render(); const b = app.querySelector('[data-act="pool-toggle"]'); if (b) b.focus(); }
 });
 app.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing) return;                      /* not while an input method is composing */
@@ -2864,6 +2928,14 @@ app.addEventListener('input', e => {
 });
 app.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset.reschedule){
+    const id = t.dataset.reschedule, from = t.dataset.from, to = t.value, d = S.dialogs[id];
+    if (d && planOf(d).includes(from) && to !== from && to >= todayStr() && t.validity.valid){
+      const overlap = planOf(d).includes(to) ? '目标日期已安排此题，改期后会合并为一条。' : '';
+      if (confirm(`将「${d.title}」从 ${from} 改到 ${to}？${overlap}`)) planMove(id, from, to);
+    }
+    render(); return;
+  }
   if (t.dataset && t.dataset.pick && S.cal){
     const id = t.dataset.pick;
     if (t.checked && S.cal.onlyNew){
